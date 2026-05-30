@@ -98,6 +98,13 @@ export function createLicense(fields = {}) {
     legalBasis:    fields.legalBasis   ?? '',
     requirements:  fields.requirements ?? {},
     notes:         fields.notes        ?? '',
+    // Personal flight-practice targets (NOT legal requirements). Editable in Settings;
+    // drive the proficiency indicator (Ext-2) and the aircraft dashboard (Ext-3).
+    proficiency:   fields.proficiency  ?? {
+      targetHoursPerYear: 20, // personal annual practice target
+      currentDays:        45, // max days since last flight → CURRENT
+      rustyDays:          90, // max days since last flight → RUSTY (above = INACTIVE)
+    },
   };
 }
 
@@ -115,6 +122,7 @@ const LAPL_LICENSE = {
     upfMustBeOnUL:      false,
   },
   notes: '',
+  proficiency: { targetHoursPerYear: 20, currentDays: 45, rustyDays: 90 },
 };
 
 // SPL (UL-Dreiachs) — §45 LuftPersV
@@ -130,6 +138,7 @@ const SPL_LICENSE = {
     upfMustBeOnUL:      true,
   },
   notes: '',
+  proficiency: { targetHoursPerYear: 12, currentDays: 45, rustyDays: 90 },
 };
 
 // On app start, if no license documents exist, create them (Section 15).
@@ -157,6 +166,10 @@ export async function migrateIfNeeded(db) {
       // Ext-1: crew + passengers on flights (Section 1.3 of the extension).
       ...(d.type === 'flight' && d.pilotIds   === undefined ? { pilotIds:   [] } : {}),
       ...(d.type === 'flight' && d.passengers === undefined ? { passengers: '' } : {}),
+      // Ext-2: practice targets on licenses (Section 2.1). Flat default per the spec;
+      // an already-seeded SPL backfills to 20h here (not 12) and is user-editable.
+      ...(d.type === 'license' && !d.proficiency
+        ? { proficiency: { targetHoursPerYear: 20, currentDays: 45, rustyDays: 90 } } : {}),
     };
     if (Object.keys(patch).length > 0) patched.push({ ...d, ...patch });
   }

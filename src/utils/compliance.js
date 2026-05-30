@@ -89,6 +89,54 @@ export function computeSPLCompliance(flights) {
   };
 }
 
+// ── Personal flight-practice indicator (Ext-2) ───────────────────────────────
+/**
+ * Personal flight proficiency indicator — NOT a legal compliance check.
+ * Measures practice against annual target hours from the license's proficiency config.
+ *
+ * @param {Flight[]}  flights       — full flight array (all years)
+ * @param {'LAPL_A'|'SPL_UL'} licenseType
+ * @param {{ targetHoursPerYear: number, currentDays: number, rustyDays: number }} thresholds
+ * @returns {{ status, hoursLast12m, targetHours, daysSinceLastFlight }}
+ */
+export function computePracticeIndicator(flights, licenseType, thresholds) {
+  const { targetHoursPerYear, currentDays, rustyDays } = thresholds;
+  const window12m = flightsInWindow(flights, 12);
+
+  let hoursLast12m, relevantAll;
+
+  if (licenseType === 'LAPL_A') {
+    // LAPL practice = total PIC hours (SEP + UL both count per mutual credit rule)
+    hoursLast12m = window12m.reduce((s, f) => s + f.picMinutes, 0) / 60;
+    relevantAll  = flights.filter(f => f.picMinutes > 0);
+  } else {
+    // SPL practice = UL-specific hours only
+    hoursLast12m = window12m.reduce((s, f) => s + f.ulMinutes, 0) / 60;
+    relevantAll  = flights.filter(f => f.ulMinutes > 0);
+  }
+
+  const sorted = [...relevantAll].sort((a, b) => b.date.localeCompare(a.date));
+  const daysSinceLastFlight = sorted.length > 0
+    ? Math.floor((new Date() - new Date(sorted[0].date)) / 86400000)
+    : null;
+
+  const neverFlown = daysSinceLastFlight === null;
+  let status;
+  if (!neverFlown
+      && hoursLast12m >= targetHoursPerYear * 0.75
+      && daysSinceLastFlight <= currentDays) {
+    status = 'GOOD';
+  } else if (!neverFlown
+      && hoursLast12m >= targetHoursPerYear * 0.40
+      && daysSinceLastFlight <= rustyDays) {
+    status = 'FAIR';
+  } else {
+    status = 'LOW';
+  }
+
+  return { status, hoursLast12m, targetHours: targetHoursPerYear, daysSinceLastFlight };
+}
+
 // ── Annual summary ───────────────────────────────────────────────────────────
 export function computeAnnualSummary(flights, year) {
   const yearFlights = flights.filter(f => f.date.startsWith(String(year)));

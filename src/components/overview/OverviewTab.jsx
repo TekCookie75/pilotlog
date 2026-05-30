@@ -7,7 +7,7 @@ import AnnualSummary from './AnnualSummary.jsx';
 import Extrapolation from './Extrapolation.jsx';
 
 export default function OverviewTab() {
-  const { lapl, spl, annualSummary, extrapolation, loading } = useCompliance();
+  const { lapl, spl, laplPractice, splPractice, annualSummary, extrapolation, loading } = useCompliance();
 
   if (loading) {
     return (
@@ -29,6 +29,7 @@ export default function OverviewTab() {
           rows={lapl.rows}
           status={lapl.status}
           licenseColor="#60A5FA"
+          practice={laplPractice}
         />
         <ComplianceTable
           title="SPL (UL)"
@@ -36,6 +37,7 @@ export default function OverviewTab() {
           rows={spl.rows}
           status={spl.status}
           licenseColor="#34D399"
+          practice={splPractice}
         />
       </section>
 

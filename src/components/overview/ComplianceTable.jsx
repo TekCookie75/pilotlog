@@ -3,6 +3,7 @@
 // Props: { title, legalBasis, rows, status, licenseColor }
 // Each row: { label, value24, min, value18, unit, pass }.
 import TrafficLight from './TrafficLight.jsx';
+import PracticeIndicator from './PracticeIndicator.jsx';
 
 // Hour values display with up to one decimal and a 'h' suffix, trailing ".0" dropped
 // (e.g. "8.5 h", "12 h"); counts render as plain integers.
@@ -11,7 +12,7 @@ function fmt(value, unit) {
   return `${Number(value.toFixed(1))} h`;
 }
 
-export default function ComplianceTable({ title, legalBasis, rows, status, licenseColor }) {
+export default function ComplianceTable({ title, legalBasis, rows, status, licenseColor, practice }) {
   return (
     <div className="bg-[#1C2B3A] border border-[#2A3F52] rounded-xl p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
@@ -57,6 +58,15 @@ export default function ComplianceTable({ title, legalBasis, rows, status, licen
           </tbody>
         </table>
       </div>
+
+      {practice && (
+        <div className="mt-4 pt-3 border-t border-[#2A3F52] flex items-start justify-between gap-3">
+          <span className="text-[#8A9BB0] text-[11px] font-semibold uppercase tracking-wider pt-1">
+            Flight Practice
+          </span>
+          <PracticeIndicator {...practice} />
+        </div>
+      )}
     </div>
   );
 }

@@ -25,7 +25,7 @@
 | Commit | Title | Status |
 |--------|-------|--------|
 | 1 | Pilot documents · crew multi-select · passengers | ✅ complete & verified (`c7511c9`) |
-| 2 | Flight practice indicator + configurable thresholds | ⬜ not started |
+| 2 | Flight practice indicator + configurable thresholds | ✅ complete & verified (`<hash-c2>`) |
 | 3 | Aircraft proficiency dashboard | ⬜ not started |
 
 ### Commit 1 — what was built
@@ -67,13 +67,53 @@
 - **Manual (browser):** the interactive items in Ext §1.10 (chip add/remove, inline add-new-pilot,
   edit pre-fill, mobile 375px column hiding) — consistent with the project's manual-UI gate.
 
-### Commit 2 requires (next)
-- `license.proficiency { targetHoursPerYear, currentDays, rustyDays }` in `createLicense()` + the two
-  seed docs (LAPL 20/45/90, SPL 12/45/90) + a `migrateIfNeeded` branch (use the new patch structure).
-- `computePracticeIndicator(flights, licenseType, thresholds)` in `compliance.js`; wire into
-  `useCompliance` (load licenses, derive thresholds, return `laplPractice`/`splPractice`).
-- `PracticeIndicator.jsx` (overview) + add a "Flight Practice" sub-section to `ComplianceTable`;
-  editable "Flight Practice Targets" block in `LicenseSettings` with `rustyDays > currentDays` guard.
+### Commit 2 — what was built
+- **`license.proficiency { targetHoursPerYear, currentDays, rustyDays }`** — default 20/45/90 in
+  `createLicense()`; seed docs LAPL **20**/45/90 and SPL **12**/45/90. NOT a legal requirement (kept
+  out of `requirements`, so `LicenseSettings`' read-only requirement table is unaffected).
+- **`computePracticeIndicator(flights, licenseType, thresholds)`** in `compliance.js` (verbatim §2.2).
+  LAPL_A practice = PIC hours; SPL_UL = UL hours. GOOD = ≥75% target **and** ≤currentDays;
+  FAIR = ≥40% **and** ≤rustyDays; else LOW (never-flown → LOW, `daysSinceLastFlight: null`).
+- **`useCompliance`** now also loads licenses, derives thresholds by license **name** (`'LAPL(A)'`,
+  `'SPL (UL-Dreiachs)'`, fallback to seed defaults), returns `laplPractice`/`splPractice`.
+- **`PracticeIndicator.jsx`** (new, overview) — badge reuses TrafficLight palette (GOOD green
+  "PROFICIENT" / FAIR amber / LOW red "LOW ACTIVITY"), smaller than TrafficLight. Detail line
+  `"{h:mm} of {target}h in last 12 months"`; recency line when `days>currentDays` or LOW.
+- **`ComplianceTable`** gains a `practice` prop → "Flight Practice" sub-section under the legal
+  TrafficLight (which is untouched). `OverviewTab` passes `laplPractice`/`splPractice`.
+- **`LicenseSettings`** gains an editable "Flight Practice Targets" block (3 number inputs) with a
+  `rustyDays > currentDays` inline guard that blocks Save; persists via `upsertLicense`. Requirement
+  fields stay read-only.
+
+### Commit 2 — deviations
+1. **`migrateIfNeeded` license branch uses flat 20/45/90** (verbatim §2.1) — so an *already-seeded*
+   SPL (from earlier phases, no `proficiency`) backfills to **20**h, not 12h; user-editable in
+   Settings. A *fresh* seed gets the correct SPL 12h. Faithful to the spec's literal snippet.
+2. **`computePracticeIndicator` return shape kept verbatim** (`{status, hoursLast12m, targetHours,
+   daysSinceLastFlight}`); `useCompliance` spreads an extra **`currentDays`** onto each practice
+   object so `PracticeIndicator` can apply its `days>currentDays` recency rule (the §2.4 prop list
+   omits currentDays but its recency condition needs it). Minor additive deviation.
+
+### Commit 2 — verification done
+- `npm run build` ✓ (180.84 kB gz). 16/17 logic assertions vs temp PouchDB (createLicense default +
+  override; seed LAPL 20 / SPL 12; migrate license backfill + no-op; practice GOOD/FAIR/LOW incl.
+  target change, recency LOW, never-flown null, SPL-counts-UL-only) — the 1 red line was a faulty
+  test assertion (newest of a back-spread batch was 91d not ≥100d; code correctly returned LOW).
+  11 `renderToStaticMarkup` assertions on `PracticeIndicator` + `ComplianceTable` (badge text/colour
+  per status, detail line, recency-line show/hide, never-flown msg, practice section present only
+  with the prop, legal TrafficLight preserved). Smoke test 7/7. No package.json/lock changes.
+- `LicenseSettings`/`useCompliance` import pouchdb transitively → not SSR-tested (build compiles JSX).
+- **Manual (browser):** Ext §2.7 interactive checks (live badge switch on target edit, validation
+  block) — manual-UI gate.
+
+### Commit 3 requires (next)
+- `src/utils/aircraft-stats.js`: `getLicenseTypeForAircraft(ac)` (SEP→LAPL_A, UL→SPL_UL, computed)
+  + `computeAircraftStats(allFlights, aircraftId, thresholds)` → CURRENT/RUSTY/INACTIVE (recency).
+- `src/hooks/useAircraftStats.js`: load flights+aircraft+licenses, resolve thresholds per aircraft.
+- `aircraft/AircraftCard.jsx` (read-only, "Manage in Settings ›" switches tab) + `AircraftTab.jsx`
+  (sorted by registration, empty state). Add **Aircraft** tab between Log and Settings in `TabBar`
+  + `AppShell` (lucide `Plane`/`PlaneTakeoff`), same responsive pattern. Tab switching needs an
+  active-tab setter reachable by AircraftCard — check how AppShell owns/threads active-tab state.
 
 ## Remaining MANUAL steps (need a real device/browser/GitHub account — not doable in this VM)
 

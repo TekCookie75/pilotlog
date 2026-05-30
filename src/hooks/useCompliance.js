@@ -3,23 +3,29 @@
 // calculation functions in utils/compliance.js (Section 4.8).
 import { useEffect, useMemo, useState } from 'react';
 import { localDB } from '../db/pouchdb.js';
-import { getAllFlights } from '../db/queries.js';
+import { getAllFlights, getAllLicenses } from '../db/queries.js';
 import {
   computeLAPLCompliance,
   computeSPLCompliance,
+  computePracticeIndicator,
   computeAnnualSummary,
   computeExtrapolation,
 } from '../utils/compliance.js';
 
+// Fallback thresholds if a license doc is missing or pre-migration (matches seed defaults).
+const LAPL_DEFAULT = { targetHoursPerYear: 20, currentDays: 45, rustyDays: 90 };
+const SPL_DEFAULT  = { targetHoursPerYear: 12, currentDays: 45, rustyDays: 90 };
+
 export function useCompliance() {
-  const [flights, setFlights] = useState(null); // null = not yet loaded
+  const [flights, setFlights]   = useState(null); // null = not yet loaded
+  const [licenses, setLicenses] = useState([]);
 
   useEffect(() => {
     let cancelled = false;
 
     async function load() {
-      const docs = await getAllFlights();
-      if (!cancelled) setFlights(docs);
+      const [docs, lic] = await Promise.all([getAllFlights(), getAllLicenses()]);
+      if (!cancelled) { setFlights(docs); setLicenses(lic); }
     }
 
     load();
@@ -52,12 +58,23 @@ export function useCompliance() {
       (_, i) => startYear + i,
     );
 
+    // Practice thresholds come from the license documents (editable in Settings).
+    const laplThresholds = licenses.find(l => l.name === 'LAPL(A)')?.proficiency ?? LAPL_DEFAULT;
+    const splThresholds  = licenses.find(l => l.name === 'SPL (UL-Dreiachs)')?.proficiency ?? SPL_DEFAULT;
+
+    // computePracticeIndicator returns the spec shape; we spread `currentDays` alongside
+    // so PracticeIndicator can apply its recency-line rule without an extra prop chain.
+    const laplPractice = { ...computePracticeIndicator(list, 'LAPL_A', laplThresholds), currentDays: laplThresholds.currentDays };
+    const splPractice  = { ...computePracticeIndicator(list, 'SPL_UL', splThresholds),  currentDays: splThresholds.currentDays };
+
     return {
       lapl:          computeLAPLCompliance(list),
       spl:           computeSPLCompliance(list),
+      laplPractice,
+      splPractice,
       annualSummary: years.map(y => computeAnnualSummary(list, y)),
       extrapolation: computeExtrapolation(list),
       loading,
     };
-  }, [flights, loading]);
+  }, [flights, licenses, loading]);
 }
