@@ -9,6 +9,7 @@ import TabBar from './TabBar.jsx';
 import ErrorBoundary from './ErrorBoundary.jsx';
 import OverviewTab from '../overview/OverviewTab.jsx';
 import LogTab from '../log/LogTab.jsx';
+import AircraftTab from '../aircraft/AircraftTab.jsx';
 import SettingsTab from '../settings/SettingsTab.jsx';
 
 export default function AppShell() {
@@ -37,6 +38,9 @@ export default function AppShell() {
           )}
           {tab === 'log' && (
             <ErrorBoundary key="log"><LogTab /></ErrorBoundary>
+          )}
+          {tab === 'aircraft' && (
+            <ErrorBoundary key="aircraft"><AircraftTab onNavigate={setTab} /></ErrorBoundary>
           )}
           {tab === 'settings' && (
             <ErrorBoundary key="settings"><SettingsTab /></ErrorBoundary>

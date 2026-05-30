@@ -1,11 +1,12 @@
 // src/components/layout/TabBar.jsx
 // iOS-style tab navigation. Fixed to the bottom on mobile; on desktop (>=1024px) it
 // becomes a vertical nav on the left (Section 8.2).
-import { LayoutDashboard, BookOpen, Settings } from 'lucide-react';
+import { LayoutDashboard, BookOpen, Plane, Settings } from 'lucide-react';
 
 export const TABS = [
   { id: 'overview', label: 'Overview', Icon: LayoutDashboard },
   { id: 'log',      label: 'Log',      Icon: BookOpen },
+  { id: 'aircraft', label: 'Aircraft', Icon: Plane },
   { id: 'settings', label: 'Settings', Icon: Settings },
 ];
 

@@ -26,7 +26,9 @@
 |--------|-------|--------|
 | 1 | Pilot documents · crew multi-select · passengers | ✅ complete & verified (`c7511c9`) |
 | 2 | Flight practice indicator + configurable thresholds | ✅ complete & verified (`c40afff`) |
-| 3 | Aircraft proficiency dashboard | ⬜ not started |
+| 3 | Aircraft proficiency dashboard | ✅ complete & verified (`<hash-c3>`) |
+
+**Extension 4 complete** — all 3 commits done & verified.
 
 ### Commit 1 — what was built
 - **New doc type `pilot`** `{ firstName, lastName, phone, licenseIds[], notes }` — `createPilot()` in
@@ -106,14 +108,42 @@
 - **Manual (browser):** Ext §2.7 interactive checks (live badge switch on target edit, validation
   block) — manual-UI gate.
 
-### Commit 3 requires (next)
-- `src/utils/aircraft-stats.js`: `getLicenseTypeForAircraft(ac)` (SEP→LAPL_A, UL→SPL_UL, computed)
-  + `computeAircraftStats(allFlights, aircraftId, thresholds)` → CURRENT/RUSTY/INACTIVE (recency).
-- `src/hooks/useAircraftStats.js`: load flights+aircraft+licenses, resolve thresholds per aircraft.
-- `aircraft/AircraftCard.jsx` (read-only, "Manage in Settings ›" switches tab) + `AircraftTab.jsx`
-  (sorted by registration, empty state). Add **Aircraft** tab between Log and Settings in `TabBar`
-  + `AppShell` (lucide `Plane`/`PlaneTakeoff`), same responsive pattern. Tab switching needs an
-  active-tab setter reachable by AircraftCard — check how AppShell owns/threads active-tab state.
+### Commit 3 — what was built
+- **`src/utils/aircraft-stats.js`** (verbatim §3.1): `getLicenseTypeForAircraft(ac)` (SEP→LAPL_A,
+  UL→SPL_UL, computed — never stored) + `computeAircraftStats(allFlights, aircraftId, thresholds)`
+  → `{ totalHours, hours12m, hours90d, landingsTotal, daysSinceLastFlight, targetHoursPerYear,
+  status }`. Status by recency: ≤currentDays CURRENT, ≤rustyDays RUSTY, else/never-flown INACTIVE.
+- **`src/hooks/useAircraftStats.js`** — loads flights+aircraft+licenses, `resolveThresholds(ac,
+  licenses)` maps each aircraft's computed license type → that license's `proficiency` (fallback
+  20/45/90), returns `{ stats: {[aircraftId]: AircraftStats}, loading }`; live PouchDB changes.
+- **`aircraft/AircraftCard.jsx`** (new) — read-only; registration + name + `type → license`, a
+  4-up stats grid (hours via `decimalHoursToHHMM`), "Last flight: N days ago", status badge (CURRENT
+  green / RUSTY amber `RUSTY — N days since last flight` / INACTIVE red), and a "Manage in Settings ›"
+  button calling `onNavigate('settings')`. No flights → "No flights recorded" (no stats row).
+- **`aircraft/AircraftTab.jsx`** (new) — `AircraftCard` per aircraft (already registration-sorted by
+  `useSettings().aircraft`); empty state "No aircraft registered yet. / Add aircraft in Settings →
+  Aircraft." Receives `onNavigate`.
+- **Nav:** `TabBar` adds **Aircraft** tab (lucide `Plane`) between Log and Settings (`TABS` array,
+  same responsive bottom-bar/sidebar). `AppShell` renders `<AircraftTab onNavigate={setTab}/>` in its
+  own `ErrorBoundary key="aircraft"` — `setTab` is the existing AppShell active-tab state, so the
+  "Manage in Settings ›" link just calls it (no new state/context).
+
+### Commit 3 — deviations
+1. **Hours rendered with `decimalHoursToHHMM`, not `minutesToHHMM`** (§3.3 says minutesToHHMM).
+   `computeAircraftStats` returns **decimal hours** (`durationMinutes/60`), so minutesToHHMM would be
+   wrong; decimalHoursToHHMM is the correct converter (same call AnnualSummary uses for decimal hrs).
+
+### Commit 3 — verification done
+- `npm run build` ✓ (182.25 kB gz). 16 logic assertions vs the pure functions (license-type
+  derivation; §3.6 scenarios: 3×1:30 → 4:30 CURRENT, per-aircraft isolation, 60d→RUSTY, 100d→
+  INACTIVE, hours12m excludes >12m while total includes, zero-flights INACTIVE/null, currentDays
+  45→30 flips a 40d aircraft CURRENT→RUSTY). 10 `renderToStaticMarkup` assertions on `AircraftCard`
+  (reg+name, type→license for SEP & UL, stats h:mm + landings, last-flight line, badge text/colour
+  per status, RUSTY days text, no-flights message hides stats, Manage-in-Settings label). Smoke 7/7.
+  No package.json/lock changes.
+- `useAircraftStats`/`AircraftTab` import pouchdb transitively → not SSR-tested (build compiles JSX).
+- **Manual (browser):** Ext §3.6 interactive checks (tab visible all breakpoints, live status flip on
+  flight-date/threshold edit, "Manage in Settings ›" switches tab, empty state) — manual-UI gate.
 
 ## Remaining MANUAL steps (need a real device/browser/GitHub account — not doable in this VM)
 
