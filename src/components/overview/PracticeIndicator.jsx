@@ -8,9 +8,9 @@
 import { decimalHoursToHHMM } from '../../utils/time.js';
 
 const STYLES = {
-  GOOD: { bg: 'bg-[#052E16]', text: 'text-[#22C55E]', dot: 'bg-[#22C55E]', label: 'PROFICIENT' },
-  FAIR: { bg: 'bg-[#2D1B00]', text: 'text-[#F59E0B]', dot: 'bg-[#F59E0B]', label: 'FAIR' },
-  LOW:  { bg: 'bg-[#2D0707]', text: 'text-[#EF4444]', dot: 'bg-[#EF4444]', label: 'LOW ACTIVITY' },
+  GOOD: { color: '#22C55E', bg: 'bg-[#052E16]', ring: 'shadow-lamp-green', label: 'PROFICIENT' },
+  FAIR: { color: '#F59E0B', bg: 'bg-[#2D1B00]', ring: 'shadow-lamp-amber', label: 'FAIR' },
+  LOW:  { color: '#EF4444', bg: 'bg-[#2D0707]', ring: 'shadow-lamp-red',   label: 'LOW ACTIVITY' },
 };
 
 export default function PracticeIndicator({
@@ -29,10 +29,10 @@ export default function PracticeIndicator({
       <span
         role="status"
         aria-label={`Flight practice: ${s.label}`}
-        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5
-                    text-[11px] font-mono font-semibold ${s.bg} ${s.text}`}
+        className={`lamp text-[10px] rounded-full px-2.5 py-0.5 border border-bezel ${s.bg} ${s.ring}`}
+        style={{ color: s.color }}
       >
-        <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} aria-hidden="true" />
+        <span className="lamp-dot" />
         {s.label}
       </span>
 

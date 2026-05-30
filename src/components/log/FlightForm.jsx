@@ -123,7 +123,7 @@ export default function FlightForm({ flight, aircraft, airports, pilots, onSubmi
   }
 
   const inputCls = 'bg-[#0F1923] border border-[#2A3F52] rounded-lg px-3 py-2 text-white ' +
-    'font-mono text-sm focus:outline-none focus:border-[#3B82F6] transition-colors w-full';
+    'font-mono text-sm focus:outline-none focus:border-accent-amber transition-colors w-full';
   const labelCls = 'text-[#8A9BB0] text-xs uppercase tracking-wide';
 
   return (
@@ -132,10 +132,10 @@ export default function FlightForm({ flight, aircraft, airports, pilots, onSubmi
       <form
         onSubmit={handleSubmit}
         className="relative w-full sm:max-w-lg max-h-[90vh] overflow-y-auto
-                   bg-[#1C2B3A] border border-[#2A3F52] rounded-t-2xl sm:rounded-2xl p-5"
+                   panel-raised rounded-t-2xl sm:rounded-2xl p-5"
       >
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-white font-semibold text-lg">{flight ? 'Edit Flight' : 'Add Flight'}</h2>
+          <h2 className="font-display text-white font-semibold text-lg">{flight ? 'Edit Flight' : 'Add Flight'}</h2>
           <button type="button" onClick={onClose} aria-label="Close"
                   className="p-1 text-[#8A9BB0] hover:text-white">
             <X size={20} aria-hidden="true" />
@@ -236,7 +236,7 @@ export default function FlightForm({ flight, aircraft, airports, pilots, onSubmi
           <label className="flex items-center gap-2 col-span-2 mt-1">
             <input type="checkbox" disabled={!canUPF} checked={canUPF && v.isUPF}
                    onChange={(e) => set({ isUPF: e.target.checked })}
-                   className="w-4 h-4 accent-[#3B82F6] disabled:opacity-40" />
+                   className="w-4 h-4 accent-[#FFB000] disabled:opacity-40" />
             <span className={`text-sm ${canUPF ? 'text-[#E8EDF2]' : 'text-[#8A9BB0]'}`}>
               ÜPF (refresher with FI) — requires Dual time
             </span>
@@ -275,7 +275,7 @@ export default function FlightForm({ flight, aircraft, airports, pilots, onSubmi
 
         <div className="flex gap-3 mt-5">
           <button type="submit"
-                  className="flex-1 px-4 py-2.5 bg-[#3B82F6] hover:bg-blue-500 text-white
+                  className="flex-1 px-4 py-2.5 btn-amber
                              rounded-lg text-sm font-medium transition-colors">
             {flight ? 'Save changes' : 'Add flight'}
           </button>

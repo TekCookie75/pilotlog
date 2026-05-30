@@ -40,7 +40,7 @@ export default function FlightRow({ flight: f, aircraftName, pilotMap, onEdit, o
       <td className="py-2 px-2 text-[#8A9BB0] text-xs max-w-[10rem] truncate hidden sm:table-cell" title={f.passengers}>{f.passengers || '—'}</td>
       <td className="py-2 px-2 whitespace-nowrap text-right">
         <button onClick={() => onEdit(f)} aria-label="Edit flight"
-                className="p-1.5 text-[#8A9BB0] hover:text-[#3B82F6] transition-colors">
+                className="p-1.5 text-[#8A9BB0] hover:text-accent-amber transition-colors">
           <Pencil size={16} aria-hidden="true" />
         </button>
         <button onClick={() => onDelete(f)} aria-label="Delete flight"

@@ -14,7 +14,7 @@ function fmt(value, unit) {
 
 export default function ComplianceTable({ title, legalBasis, rows, status, licenseColor, practice }) {
   return (
-    <div className="bg-[#1C2B3A] border border-[#2A3F52] rounded-xl p-4 sm:p-5">
+    <div className="panel p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div className="flex items-center gap-2 min-w-0">
           <span
@@ -23,7 +23,7 @@ export default function ComplianceTable({ title, legalBasis, rows, status, licen
             aria-hidden="true"
           />
           <div className="min-w-0">
-            <h3 className="text-white font-semibold leading-tight truncate">{title}</h3>
+            <h3 className="font-display text-white font-semibold leading-tight truncate">{title}</h3>
             <p className="text-[#8A9BB0] text-xs font-mono">{legalBasis}</p>
           </div>
         </div>

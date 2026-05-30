@@ -46,7 +46,7 @@ export default function LogTab() {
   }
 
   return (
-    <div className="p-4 space-y-4 max-w-6xl mx-auto">
+    <div className="p-4 space-y-4 max-w-6xl mx-auto reveal-stagger">
       <YearSelector years={years} selected={year} onSelect={setYear} />
 
       <div className="grid lg:grid-cols-[2fr_1fr] gap-4 items-start">

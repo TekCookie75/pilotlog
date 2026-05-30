@@ -33,6 +33,8 @@ export default function MonthlyChart({ flights }) {
         label: 'Hours',
         data: buckets.map(b => b.minutes / 60),
         backgroundColor: '#60A5FA',
+        borderRadius: 3,
+        maxBarThickness: 22,
         // Stash minutes so the tooltip can show exact h:mm.
         _minutes: buckets.map(b => b.minutes),
         yAxisID: 'y',
@@ -41,6 +43,8 @@ export default function MonthlyChart({ flights }) {
         label: 'Landings',
         data: buckets.map(b => b.landings),
         backgroundColor: '#34D399',
+        borderRadius: 3,
+        maxBarThickness: 22,
         yAxisID: 'yLandings',
       },
     ],
@@ -52,6 +56,13 @@ export default function MonthlyChart({ flights }) {
     plugins: {
       legend: { position: 'bottom', labels: { color: '#8A9BB0' } },
       tooltip: {
+        backgroundColor: '#16232F',
+        borderColor: '#2A3F52',
+        borderWidth: 1,
+        titleColor: '#E8EDF2',
+        bodyColor: '#E8EDF2',
+        padding: 10,
+        cornerRadius: 8,
         callbacks: {
           label: (ctx) => {
             if (ctx.dataset.label === 'Hours') {
@@ -79,8 +90,8 @@ export default function MonthlyChart({ flights }) {
   };
 
   return (
-    <div className="bg-[#1C2B3A] border border-[#2A3F52] rounded-xl p-4">
-      <h3 className="text-white font-semibold mb-3">Monthly</h3>
+    <div className="panel p-4">
+      <h3 className="font-display text-white font-semibold mb-3">Monthly</h3>
       <div className="h-64">
         <Bar data={data} options={options} />
       </div>

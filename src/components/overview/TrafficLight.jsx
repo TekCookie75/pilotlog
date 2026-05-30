@@ -1,9 +1,10 @@
 // src/components/overview/TrafficLight.jsx
-// Large status badge (Section 9.3). Props: { status: 'VALID'|'WARNING'|'INVALID', label }.
+// Legal-currency status as a glass-cockpit annunciator lamp (Section 9.3).
+// Props: { status: 'VALID'|'WARNING'|'INVALID', label }.
 const STYLES = {
-  VALID:   { bg: 'bg-[#052E16]', text: 'text-[#22C55E]', dot: 'bg-[#22C55E]', msg: 'VALID' },
-  WARNING: { bg: 'bg-[#2D1B00]', text: 'text-[#F59E0B]', dot: 'bg-[#F59E0B]', msg: 'WARNING — Expiring within 6 months' },
-  INVALID: { bg: 'bg-[#2D0707]', text: 'text-[#EF4444]', dot: 'bg-[#EF4444]', msg: 'INVALID' },
+  VALID:   { color: '#22C55E', bg: 'bg-[#052E16]', ring: 'shadow-lamp-green', msg: 'VALID' },
+  WARNING: { color: '#F59E0B', bg: 'bg-[#2D1B00]', ring: 'shadow-lamp-amber', msg: 'WARNING — Expiring within 6 months' },
+  INVALID: { color: '#EF4444', bg: 'bg-[#2D0707]', ring: 'shadow-lamp-red',   msg: 'INVALID' },
 };
 
 export default function TrafficLight({ status, label }) {
@@ -12,11 +13,11 @@ export default function TrafficLight({ status, label }) {
     <span
       role="status"
       aria-label={`${label ? label + ': ' : ''}${s.msg}`}
-      className={`inline-flex items-center gap-2 rounded-full px-3 py-1
-                  text-xs font-mono font-semibold ${s.bg} ${s.text}`}
+      className={`lamp text-[11px] rounded-full px-3 py-1 border border-bezel ${s.bg} ${s.ring}`}
+      style={{ color: s.color }}
     >
-      <span className={`w-2 h-2 rounded-full ${s.dot}`} aria-hidden="true" />
-      {s.msg}
+      <span className="lamp-dot" />
+      <span>{s.msg}</span>
     </span>
   );
 }

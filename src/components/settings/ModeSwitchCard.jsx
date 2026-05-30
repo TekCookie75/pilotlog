@@ -11,8 +11,8 @@ export default function ModeSwitchCard() {
   const otherLabel = mode === MODES.SYNC ? 'Local Only' : 'Sync Mode';
 
   return (
-    <div className="bg-[#1C2B3A] border border-[#2A3F52] rounded-xl p-6">
-      <h3 className="text-white font-semibold mb-1">Mode</h3>
+    <div className="panel p-6">
+      <h3 className="font-display text-white font-semibold mb-1">Mode</h3>
       <p className="text-[#8A9BB0] text-sm mb-4">
         Currently: <span className="text-white font-mono">
           {mode === MODES.SYNC ? 'Sync Mode' : 'Local Only'}

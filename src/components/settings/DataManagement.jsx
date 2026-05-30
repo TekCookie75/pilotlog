@@ -35,8 +35,8 @@ export default function DataManagement() {
   }
 
   return (
-    <div className="bg-[#1C2B3A] border border-[#2A3F52] rounded-xl p-6">
-      <h3 className="text-white font-semibold mb-1">Data Management</h3>
+    <div className="panel p-6">
+      <h3 className="font-display text-white font-semibold mb-1">Data Management</h3>
       <p className="text-[#8A9BB0] text-sm mb-5">
         Export your data as a JSON file to back it up or transfer it to another device.
         Import merges data — nothing is deleted.
@@ -46,7 +46,7 @@ export default function DataManagement() {
         <button
           onClick={handleExport}
           className="flex items-center justify-center gap-2 px-4 py-2.5
-                     bg-[#3B82F6] hover:bg-blue-500 text-white rounded-lg
+                     btn-amber rounded-lg
                      text-sm font-medium transition-colors"
         >
           ↓ Export to file

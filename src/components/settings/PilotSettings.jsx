@@ -36,12 +36,11 @@ export default function PilotSettings() {
   }
 
   return (
-    <section className="bg-[#1C2B3A] border border-[#2A3F52] rounded-xl">
+    <section className="panel">
       <div className="flex items-center justify-between p-4 border-b border-[#2A3F52]">
-        <h3 className="text-white font-semibold">Pilots</h3>
+        <h3 className="font-display text-white font-semibold">Pilots</h3>
         <button onClick={() => setModal({ doc: null })}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#3B82F6]
-                           hover:bg-blue-500 text-white rounded-lg text-sm font-medium transition-colors">
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 btn-amber rounded-lg text-sm font-medium transition-colors">
           <Plus size={16} aria-hidden="true" /> Add Pilot
         </button>
       </div>
@@ -59,13 +58,13 @@ export default function PilotSettings() {
                 {(p.licenseIds ?? []).map((id) => (
                   <span key={id}
                         className="text-[10px] font-mono px-2 py-0.5 rounded-full
-                                   bg-[#3B82F6]/15 text-[#60A5FA] whitespace-nowrap">
+                                   bg-accent-amber/15 text-accent-amber whitespace-nowrap">
                     {licenseName.get(id) ?? '?'}
                   </span>
                 ))}
               </div>
               <button onClick={() => setModal({ doc: p })} aria-label="Edit pilot"
-                      className="p-1.5 text-[#8A9BB0] hover:text-[#3B82F6]"><Pencil size={16} aria-hidden="true" /></button>
+                      className="p-1.5 text-[#8A9BB0] hover:text-accent-amber"><Pencil size={16} aria-hidden="true" /></button>
               <button onClick={() => handleDelete(p)} aria-label="Delete pilot"
                       className="p-1.5 text-[#8A9BB0] hover:text-[#EF4444]"><Trash2 size={16} aria-hidden="true" /></button>
             </li>

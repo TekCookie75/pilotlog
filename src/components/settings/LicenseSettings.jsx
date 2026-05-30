@@ -66,7 +66,7 @@ function LicenseCard({ license, onSaveNotes, onSaveProficiency }) {
   return (
     <div className="border-t border-[#2A3F52] p-4">
       <div className="flex items-baseline justify-between gap-2 mb-3">
-        <h4 className="text-white font-semibold">{license.name}</h4>
+        <h4 className="font-display text-white font-semibold">{license.name}</h4>
         <span className="text-[#8A9BB0] text-xs font-mono">{license.legalBasis}</span>
       </div>
 
@@ -90,14 +90,14 @@ function LicenseCard({ license, onSaveNotes, onSaveProficiency }) {
             <input type="number" min="1" step="1" value={prof.targetHoursPerYear}
                    onChange={(e) => setP('targetHoursPerYear', e.target.value)}
                    className="bg-[#0F1923] border border-[#2A3F52] rounded-lg px-3 py-2 text-white
-                              font-mono text-sm focus:outline-none focus:border-[#3B82F6] w-full" />
+                              font-mono text-sm focus:outline-none focus:border-accent-amber w-full" />
           </label>
           <label className="flex flex-col gap-1">
             <span className="text-[#8A9BB0] text-xs">CURRENT threshold (days)</span>
             <input type="number" min="1" step="1" value={prof.currentDays}
                    onChange={(e) => setP('currentDays', e.target.value)}
                    className="bg-[#0F1923] border border-[#2A3F52] rounded-lg px-3 py-2 text-white
-                              font-mono text-sm focus:outline-none focus:border-[#3B82F6] w-full" />
+                              font-mono text-sm focus:outline-none focus:border-accent-amber w-full" />
           </label>
           <label className="flex flex-col gap-1">
             <span className="text-[#8A9BB0] text-xs">RUSTY threshold (days)</span>
@@ -106,7 +106,7 @@ function LicenseCard({ license, onSaveNotes, onSaveProficiency }) {
                    className={`bg-[#0F1923] border rounded-lg px-3 py-2 text-white font-mono text-sm
                               focus:outline-none w-full ${profError
                                 ? 'border-[#EF4444] focus:border-[#EF4444]'
-                                : 'border-[#2A3F52] focus:border-[#3B82F6]'}`} />
+                                : 'border-[#2A3F52] focus:border-accent-amber'}`} />
           </label>
         </div>
         {profError && (
@@ -129,7 +129,7 @@ function LicenseCard({ license, onSaveNotes, onSaveProficiency }) {
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           className="bg-[#0F1923] border border-[#2A3F52] rounded-lg px-3 py-2 text-white
-                     font-mono text-sm focus:outline-none focus:border-[#3B82F6] transition-colors w-full"
+                     font-mono text-sm focus:outline-none focus:border-accent-amber transition-colors w-full"
         />
       </label>
       <div className="flex items-center gap-3 mt-2">
@@ -153,9 +153,9 @@ export default function LicenseSettings() {
   const saveProficiency = (license, proficiency) => upsertLicense({ ...license, proficiency });
 
   return (
-    <section className="bg-[#1C2B3A] border border-[#2A3F52] rounded-xl">
+    <section className="panel">
       <div className="p-4 border-b border-[#2A3F52]">
-        <h3 className="text-white font-semibold">Licenses</h3>
+        <h3 className="font-display text-white font-semibold">Licenses</h3>
         <p className="text-[#8A9BB0] text-xs mt-0.5">
           Requirements are fixed (drive compliance). Only notes are editable.
         </p>

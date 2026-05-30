@@ -17,8 +17,8 @@ function Stat({ label, value, sub }) {
 
 export default function Extrapolation({ data }) {
   return (
-    <div className="bg-[#1C2B3A] border border-[#2A3F52] rounded-xl p-4 sm:p-5">
-      <h3 className="text-white font-semibold mb-1">Current Year Extrapolation</h3>
+    <div className="panel p-4 sm:p-5">
+      <h3 className="font-display text-white font-semibold mb-1">Current Year Extrapolation</h3>
       <p className="text-[#8A9BB0] text-xs font-mono mb-4">
         {data.year} · {data.daysElapsed} days elapsed
       </p>
@@ -32,11 +32,11 @@ export default function Extrapolation({ data }) {
       <div className="grid grid-cols-2 gap-4">
         <div className="bg-[#0F1923] border border-[#2A3F52] rounded-lg p-4 text-center">
           <p className="text-[#8A9BB0] text-xs uppercase tracking-wide mb-1">Projected Hours/yr</p>
-          <p className="text-[#3B82F6] font-mono text-3xl font-semibold">{data.projectedHours}</p>
+          <p className="text-accent-amber font-mono text-3xl font-semibold">{data.projectedHours}</p>
         </div>
         <div className="bg-[#0F1923] border border-[#2A3F52] rounded-lg p-4 text-center">
           <p className="text-[#8A9BB0] text-xs uppercase tracking-wide mb-1">Projected Landings/yr</p>
-          <p className="text-[#3B82F6] font-mono text-3xl font-semibold">{data.projectedLandings}</p>
+          <p className="text-accent-amber font-mono text-3xl font-semibold">{data.projectedLandings}</p>
         </div>
       </div>
     </div>

@@ -22,11 +22,13 @@ export default function AppShell() {
       <div className="flex-1 flex flex-col min-w-0">
         {/* Header — brand hidden on desktop (shown in the sidebar instead). */}
         <header className="sticky top-0 z-10 flex items-center justify-between
-                           px-4 py-3 border-b border-[#2A3F52]
-                           bg-[#0F1923]/95 backdrop-blur">
+                           px-4 py-3 border-b border-bezel
+                           bg-[#0B131C]/85 backdrop-blur">
           <div className="flex items-center gap-2 lg:invisible">
-            <span className="text-xl">✈</span>
-            <span className="text-white font-semibold tracking-wide">PilotLog</span>
+            <span className="text-accent-amber text-xl" aria-hidden="true">✈</span>
+            <span className="font-display font-bold tracking-[0.18em] text-[#E8EDF2] text-sm uppercase">
+              Pilot<span className="text-accent-amber">Log</span>
+            </span>
           </div>
           <SyncStatus />
         </header>

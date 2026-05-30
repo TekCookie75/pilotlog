@@ -15,7 +15,7 @@ export default function SettingsTab() {
   const { mode, MODES } = useMode();
 
   return (
-    <div className="p-4 space-y-6 max-w-3xl mx-auto">
+    <div className="p-4 space-y-6 max-w-3xl mx-auto reveal-stagger">
       <AircraftSettings />
       <PilotSettings />
       <AirportSettings />

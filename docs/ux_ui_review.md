@@ -1,8 +1,27 @@
 # PilotLog — UI/UX Design Review & Improvement Plan
 
 > Branch: `ux-ui-review` · Method: Anthropic **frontend-design** skill (`.claude/skills/frontend-design`)
-> Status: **PLAN ONLY — no code changed.** This document proposes a direction and a
-> prioritized roadmap. Nothing here is implemented yet.
+> Status: **P0 + P1 implemented** on this branch (commits `style(design-system)…` and
+> `feat(ui): glass-cockpit…`). P2 items in §6 remain open. Direction: Glass Cockpit EFB;
+> signature accent: avionics amber `#FFB000`. The §6 table marks what's shipped vs. pending.
+
+## Implementation status
+
+- **P0 — foundations (done):** Chakra Petch / Hanken Grotesk / JetBrains Mono type system
+  (Inter removed); CSS-variable palette + amber signature accent + navy elevation ramp;
+  fixed atmospheric backlit-bezel background; `.panel`/`.panel-raised` milled-bezel depth;
+  `.lamp` annunciators, `.btn-amber`, `.reveal`/`.reveal-stagger`; global amber focus ring;
+  `prefers-reduced-motion` guard.
+- **P1 — applied to the app (done):** every flat card → `.panel`/`.panel-raised`; blue→amber
+  across nav/buttons/pills/links/focus/checkboxes (semantic SEP `#60A5FA` kept); TabBar amber
+  active indicator + lamp + display wordmark; SyncStatus lamp; **Overview AnnunciatorStrip**
+  (LAPL/SPL legal + per-aircraft currency); TrafficLight / PracticeIndicator / AircraftCard
+  status → annunciator lamps; Extrapolation + AnnualSummary current-year → amber; display-font
+  section headings; staggered page-load reveal per tab; Chart.js restyle; amber first-run/auth
+  brand. Compliance logic and the Keychain `<form>` untouched; no new npm packages.
+- **P2 — pending:** instrument gauges (radial/arc) for compliance & extrapolation; table
+  hover/sticky-header/totals-bar; in-panel delete confirms replacing `window.confirm`;
+  de-emoji to inline SVG/lucide marks; deeper SetupScreen card differentiation.
 
 ---
 

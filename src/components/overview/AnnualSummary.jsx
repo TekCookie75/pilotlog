@@ -8,8 +8,8 @@ const CURRENT_YEAR = new Date().getFullYear();
 
 export default function AnnualSummary({ rows }) {
   return (
-    <div className="bg-[#1C2B3A] border border-[#2A3F52] rounded-xl p-4 sm:p-5">
-      <h3 className="text-white font-semibold mb-4">Annual Summary</h3>
+    <div className="panel p-4 sm:p-5">
+      <h3 className="font-display text-white font-semibold mb-4">Annual Summary</h3>
 
       <div className="overflow-x-auto">
         <table className="w-full text-sm border-collapse">
@@ -31,10 +31,10 @@ export default function AnnualSummary({ rows }) {
                 <tr
                   key={r.year}
                   className={`border-t border-[#2A3F52] ${
-                    isCurrent ? 'bg-[#3B82F6]/10 text-[#E8EDF2]' : 'text-[#E8EDF2]'
+                    isCurrent ? 'bg-accent-amber/10 text-[#E8EDF2]' : 'text-[#E8EDF2]'
                   }`}
                 >
-                  <td className={`py-2 pr-3 ${isCurrent ? 'text-[#3B82F6] font-semibold' : ''}`}>
+                  <td className={`py-2 pr-3 ${isCurrent ? 'text-accent-amber font-semibold' : ''}`}>
                     {r.year}{isCurrent && <span className="ml-1 text-xs">★ YTD</span>}
                   </td>
                   <td className="py-2 px-3 text-right">{decimalHoursToHHMM(r.totalHours)}</td>

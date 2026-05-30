@@ -31,15 +31,17 @@ export default function LoginScreen() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0F1923] flex flex-col items-center justify-center p-8">
+    <div className="min-h-screen flex flex-col items-center justify-center p-8">
       <div className="text-center mb-8">
-        <p className="text-5xl mb-4">✈</p>
-        <h1 className="text-white text-2xl font-bold tracking-wide">PilotLog</h1>
+        <p className="text-5xl mb-4 text-accent-amber drop-shadow-[0_0_18px_rgba(255,176,0,0.45)]">✈</p>
+        <h1 className="font-display text-2xl font-bold tracking-[0.2em] uppercase text-[#E8EDF2]">
+          Pilot<span className="text-accent-amber">Log</span>
+        </h1>
       </div>
 
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-sm bg-[#1C2B3A] border border-[#2A3F52]
+        className="w-full max-w-sm panel-raised
                    rounded-xl p-6 flex flex-col gap-4"
       >
         <label className="flex flex-col gap-1">
@@ -53,7 +55,7 @@ export default function LoginScreen() {
             required
             className="bg-[#0F1923] border border-[#2A3F52] rounded-lg px-3 py-2.5
                        text-white font-mono text-sm focus:outline-none
-                       focus:border-[#3B82F6] transition-colors"
+                       focus:border-accent-amber transition-colors"
           />
         </label>
 
@@ -66,7 +68,7 @@ export default function LoginScreen() {
             required
             className="bg-[#0F1923] border border-[#2A3F52] rounded-lg px-3 py-2.5
                        text-white font-mono text-sm focus:outline-none
-                       focus:border-[#3B82F6] transition-colors"
+                       focus:border-accent-amber transition-colors"
           />
         </label>
 
@@ -79,8 +81,7 @@ export default function LoginScreen() {
         <button
           type="submit"
           disabled={busy}
-          className="mt-2 px-4 py-2.5 bg-[#3B82F6] hover:bg-blue-500 disabled:opacity-50
-                     text-white rounded-lg text-sm font-medium transition-colors"
+          className="mt-2 px-4 py-2.5 btn-amber disabled:opacity-50 rounded-lg text-sm font-medium transition-colors"
         >
           {busy ? 'Connecting…' : 'Connect'}
         </button>

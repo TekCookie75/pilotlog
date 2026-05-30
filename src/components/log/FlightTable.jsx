@@ -38,13 +38,12 @@ export default function FlightTable({ flights, aircraft, pilots = [], onAdd, onE
   const tdNum = 'py-2 px-2 font-mono text-right text-[#E8EDF2]';
 
   return (
-    <div className="bg-[#1C2B3A] border border-[#2A3F52] rounded-xl">
+    <div className="panel">
       <div className="flex items-center justify-between p-3 border-b border-[#2A3F52]">
-        <h3 className="text-white font-semibold">Flights</h3>
+        <h3 className="font-display text-white font-semibold">Flights</h3>
         <button
           onClick={onAdd}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#3B82F6]
-                     hover:bg-blue-500 text-white rounded-lg text-sm font-medium transition-colors"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 btn-amber rounded-lg text-sm font-medium transition-colors"
         >
           <Plus size={16} aria-hidden="true" /> Add Flight
         </button>

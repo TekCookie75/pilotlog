@@ -4,11 +4,11 @@
 // Stats hours are decimal hours → rendered with decimalHoursToHHMM.
 import { decimalHoursToHHMM } from '../../utils/time.js';
 
-// Status badge colours reuse the TrafficLight palette.
+// Annunciator-lamp colours reuse the TrafficLight palette.
 const STATUS = {
-  CURRENT:  { bg: 'bg-[#052E16]', text: 'text-[#22C55E]', dot: 'bg-[#22C55E]' },
-  RUSTY:    { bg: 'bg-[#2D1B00]', text: 'text-[#F59E0B]', dot: 'bg-[#F59E0B]' },
-  INACTIVE: { bg: 'bg-[#2D0707]', text: 'text-[#EF4444]', dot: 'bg-[#EF4444]' },
+  CURRENT:  { color: '#22C55E', bg: 'bg-[#052E16]', ring: 'shadow-lamp-green' },
+  RUSTY:    { color: '#F59E0B', bg: 'bg-[#2D1B00]', ring: 'shadow-lamp-amber' },
+  INACTIVE: { color: '#EF4444', bg: 'bg-[#2D0707]', ring: 'shadow-lamp-red'   },
 };
 
 function badgeLabel(stats) {
@@ -32,12 +32,12 @@ export default function AircraftCard({ aircraft, stats, onNavigate }) {
   const noFlights = !stats || stats.daysSinceLastFlight === null || stats.daysSinceLastFlight === undefined;
 
   return (
-    <div className="bg-[#1C2B3A] border border-[#2A3F52] rounded-xl p-4 sm:p-5">
-      {/* Heading: registration + name + type → license */}
+    <div className="panel p-4 sm:p-5">
+      {/* Heading: tail number (display readout) + name + type → license */}
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 mb-4">
-        <h3 className="text-white font-semibold font-mono">{aircraft.registration}</h3>
+        <h3 className="font-display text-white font-bold text-lg tracking-[0.12em]">{aircraft.registration}</h3>
         <p className="text-[#8A9BB0] text-xs font-mono">
-          {aircraft.aircraftType} <span className="text-[#2A3F52]">→</span> {licenseName}
+          {aircraft.aircraftType} <span className="text-accent-amber">→</span> {licenseName}
         </p>
       </div>
       {aircraft.name && <p className="text-[#8A9BB0] text-sm -mt-3 mb-4">{aircraft.name}</p>}
@@ -61,10 +61,10 @@ export default function AircraftCard({ aircraft, stats, onNavigate }) {
       <span
         role="status"
         aria-label={`Aircraft status: ${badgeLabel(stats ?? { status: 'INACTIVE' })}`}
-        className={`inline-flex items-center gap-2 rounded-full px-3 py-1
-                    text-xs font-mono font-semibold ${s.bg} ${s.text}`}
+        className={`lamp text-[11px] rounded-full px-3 py-1 border border-bezel ${s.bg} ${s.ring}`}
+        style={{ color: s.color }}
       >
-        <span className={`w-2 h-2 rounded-full ${s.dot}`} aria-hidden="true" />
+        <span className="lamp-dot" />
         {badgeLabel(stats ?? { status: 'INACTIVE' })}
       </span>
 
@@ -72,7 +72,7 @@ export default function AircraftCard({ aircraft, stats, onNavigate }) {
         <button
           type="button"
           onClick={() => onNavigate?.('settings')}
-          className="text-[#8A9BB0] text-xs hover:text-[#E8EDF2] transition-colors"
+          className="text-[#8A9BB0] text-xs hover:text-accent-amber transition-colors"
         >
           Manage in Settings ›
         </button>

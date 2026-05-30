@@ -16,7 +16,7 @@ export default function YearSelector({ years, selected, onSelect }) {
             className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-mono font-medium
                         border transition-colors
                         ${isActive
-                          ? 'bg-[#3B82F6] border-[#3B82F6] text-white'
+                          ? 'bg-accent-amber border-accent-amber text-[#19120A]'
                           : 'bg-[#1C2B3A] border-[#2A3F52] text-[#8A9BB0] hover:text-[#E8EDF2]'}`}
           >
             {y}

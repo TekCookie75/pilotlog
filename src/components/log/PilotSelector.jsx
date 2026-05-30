@@ -78,7 +78,7 @@ export default function PilotSelector({ value, onChange, pilots }) {
   const chipCls = 'inline-flex items-center gap-1 bg-[#0F1923] border border-[#2A3F52] ' +
     'rounded-full pl-3 pr-1 py-1 text-sm text-[#E8EDF2]';
   const inputCls = 'bg-[#0F1923] border border-[#2A3F52] rounded-lg px-3 py-2 text-white ' +
-    'font-mono text-sm focus:outline-none focus:border-[#3B82F6] transition-colors w-full';
+    'font-mono text-sm focus:outline-none focus:border-accent-amber transition-colors w-full';
 
   return (
     <div ref={rootRef} className="relative">
@@ -113,7 +113,7 @@ export default function PilotSelector({ value, onChange, pilots }) {
 
       {/* Dropdown */}
       {open && !atMax && (
-        <div className="absolute z-10 mt-1 w-full bg-[#1C2B3A] border border-[#2A3F52]
+        <div className="absolute z-10 mt-1 w-full panel-raised
                         rounded-lg shadow-lg max-h-64 overflow-y-auto">
           {candidates.map((p) => (
             <button key={p._id} type="button"
@@ -131,7 +131,7 @@ export default function PilotSelector({ value, onChange, pilots }) {
           {!adding ? (
             <button type="button"
                     onClick={() => { setAdding(true); setError(null); }}
-                    className="w-full text-left px-3 py-2 text-sm font-medium text-[#3B82F6]
+                    className="w-full text-left px-3 py-2 text-sm font-medium text-accent-amber
                                border-t border-[#2A3F52] hover:bg-[#0F1923] transition-colors">
               + Add new pilot
             </button>
@@ -149,8 +149,7 @@ export default function PilotSelector({ value, onChange, pilots }) {
               {error && <p className="text-xs font-mono text-[#EF4444]" role="alert">✗ {error}</p>}
               <div className="flex gap-2">
                 <button type="button" onClick={confirmNew} disabled={busy}
-                        className="flex-1 px-3 py-1.5 bg-[#3B82F6] hover:bg-blue-500 disabled:opacity-50
-                                   text-white rounded-lg text-sm font-medium transition-colors">
+                        className="flex-1 px-3 py-1.5 btn-amber disabled:opacity-50 rounded-lg text-sm font-medium transition-colors">
                   {busy ? 'Adding…' : 'Add pilot'}
                 </button>
                 <button type="button" onClick={() => { setAdding(false); setError(null); }}
