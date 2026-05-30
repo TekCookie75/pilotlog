@@ -19,11 +19,16 @@
     <meta name="apple-mobile-web-app-title" content="PilotLog" />
     <link rel="apple-touch-icon" href="/pilotlog/icons/icon-192.png" />
 
-    <!-- Fonts: JetBrains Mono for data values, Inter for labels/prose (Section 8.1) -->
+    <!-- Glass-cockpit type system:
+           Chakra Petch  — display / instrument labels (squared, aeronautical)
+           Hanken Grotesk — body / UI prose (characterful grotesque, not Inter)
+           JetBrains Mono — numeric / data readouts
+         Best-practice loading: preconnect, single css2 request, only the weights we
+         use, font-display:swap to avoid invisible text (FOIT). -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
 

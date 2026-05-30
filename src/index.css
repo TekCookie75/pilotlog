@@ -2,22 +2,141 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Global reset / base — the only custom CSS in the project (Section 2 allows a global reset). */
+/* ──────────────────────────────────────────────────────────────────────────
+   Glass Cockpit EFB — design-system foundation (no new deps; CSS-only motion).
+   CSS variables are the single source of truth for raw-CSS usage; the matching
+   Tailwind tokens (tailwind.config.js) mirror these so utility classes work too.
+   ────────────────────────────────────────────────────────────────────────── */
 @layer base {
-  html,
-  body,
-  #root {
-    height: 100%;
+  :root {
+    --field:        #0F1923; /* app background */
+    --panel:        #1C2B3A; /* surface */
+    --panel-raised: #233649;
+    --bezel:        #2A3F52; /* border */
+    --bezel-light:  #3A5169; /* top-edge highlight */
+    --text:         #E8EDF2;
+    --muted:        #8A9BB0;
+
+    --amber:        #FFB000; /* signature avionics accent (interactive) */
+    --amber-soft:   #C8860B;
+    --green:        #22C55E;
+    --status-amber: #F59E0B; /* CAUTION status — distinct role from --amber */
+    --red:          #EF4444;
   }
+
+  html, body, #root { height: 100%; }
 
   body {
     margin: 0;
-    background-color: #0F1923; /* cockpit.bg — avoids white flash before React mounts */
-    color: #E8EDF2;            /* cockpit.text */
-    font-family: 'Inter', system-ui, sans-serif;
+    color: var(--text);
+    background-color: var(--field); /* anti-white-flash before React mounts */
+    font-family: 'Hanken Grotesk', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
 
-  /* Numeric / data values use the monospace instrument font via Tailwind's font-mono. */
+  /* Fixed atmospheric layer behind everything: a backlit instrument-bezel glow
+     (warm amber up top, cool blue at the base) over a faint engraved grid.
+     A fixed pseudo-element (not background-attachment:fixed) avoids iOS jank. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--field);
+    background-image:
+      radial-gradient(120% 75% at 50% -12%, rgba(255, 176, 0, 0.055), transparent 60%),
+      radial-gradient(110% 90% at 50% 118%, rgba(59, 130, 246, 0.05), transparent 55%),
+      linear-gradient(rgba(58, 81, 105, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(58, 81, 105, 0.045) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+  }
+
+  /* Instrument focus ring — amber everywhere (blue is demoted to data only). */
+  *:focus-visible {
+    outline: 2px solid var(--amber);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+
+  /* Page-load orchestration keyframes (used by .reveal / .reveal-stagger). */
+  @keyframes ec-reveal {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes ec-lamp {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0.5; }
+  }
+}
+
+@layer components {
+  /* Milled-bezel instrument panel — replaces the flat repeated card token. */
+  .panel {
+    background-color: var(--panel);
+    border: 1px solid var(--bezel);
+    border-top-color: var(--bezel-light);
+    border-radius: 0.75rem;
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.04), 0 10px 28px -16px rgba(0, 0, 0, 0.85);
+  }
+  .panel-raised {
+    background-color: var(--panel-raised);
+    border: 1px solid var(--bezel);
+    border-top-color: var(--bezel-light);
+    border-radius: 0.75rem;
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06), 0 16px 34px -14px rgba(0, 0, 0, 0.9);
+  }
+
+  /* Annunciator lamp — a backlit instrument indicator (label + glowing dot). */
+  .lamp {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: 'Chakra Petch', system-ui, sans-serif;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+  .lamp-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 9999px;
+    background: currentColor;
+    box-shadow: 0 0 9px 0 currentColor, inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+  }
+  .lamp-live .lamp-dot { animation: ec-lamp 2s ease-in-out infinite; }
+
+  /* Primary instrument action — amber with dark legend text (high contrast). */
+  .btn-amber {
+    background-image: linear-gradient(180deg, #FFC23A, var(--amber));
+    color: #19120A;
+    font-weight: 600;
+    border-radius: 0.5rem;
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.45), 0 6px 16px -8px rgba(255, 176, 0, 0.7);
+    transition: filter 0.15s ease, transform 0.06s ease;
+  }
+  .btn-amber:hover { filter: brightness(1.08); }
+  .btn-amber:active { transform: translateY(1px); }
+
+  /* Staggered page-load reveal. Add .reveal-stagger to a container; its direct
+     children fade/rise in sequence. .reveal applies the entrance to one element. */
+  .reveal { animation: ec-reveal 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .reveal-stagger > * { animation: ec-reveal 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .reveal-stagger > *:nth-child(1) { animation-delay: 0.02s; }
+  .reveal-stagger > *:nth-child(2) { animation-delay: 0.09s; }
+  .reveal-stagger > *:nth-child(3) { animation-delay: 0.16s; }
+  .reveal-stagger > *:nth-child(4) { animation-delay: 0.23s; }
+  .reveal-stagger > *:nth-child(5) { animation-delay: 0.30s; }
+  .reveal-stagger > *:nth-child(6) { animation-delay: 0.37s; }
+}
+
+/* Honor reduced-motion: neutralise all entrance/loop animations and transitions. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }
