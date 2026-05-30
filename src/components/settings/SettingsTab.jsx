@@ -1,11 +1,20 @@
 // src/components/settings/SettingsTab.jsx
-// Phase 3 placeholder — Aircraft/Airport/License CRUD plus the mode-specific
-// Connection vs Data-Management cards and ModeSwitchCard are built in Phases 6 & 9.
+// Settings tab (Section 11). Aircraft / Airport / License management.
+//
+// Phase 9 adds the mode-conditional data panel here:
+//   {mode === MODES.SYNC ? <ConnectionSettings /> : <DataManagement />}
+//   <ModeSwitchCard />
+// For now only the three CRUD sections are rendered.
+import AircraftSettings from './AircraftSettings.jsx';
+import AirportSettings from './AirportSettings.jsx';
+import LicenseSettings from './LicenseSettings.jsx';
+
 export default function SettingsTab() {
   return (
-    <section className="p-4">
-      <h1 className="text-white text-lg font-semibold mb-1">Settings</h1>
-      <p className="text-[#8A9BB0] text-sm font-mono">Aircraft / Airports / Licenses — Phase 6.</p>
-    </section>
+    <div className="p-4 space-y-6 max-w-3xl mx-auto">
+      <AircraftSettings />
+      <AirportSettings />
+      <LicenseSettings />
+    </div>
   );
 }

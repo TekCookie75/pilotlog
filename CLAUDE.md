@@ -13,7 +13,7 @@
 | 3 | UI Shell (AppShell + TabBar) | ✅ complete & verified |
 | 4 | Overview Tab | ✅ complete & verified |
 | 5 | Log Tab | ✅ complete & verified |
-| 6 | Settings Tab | ⬜ |
+| 6 | Settings Tab | ✅ complete & verified |
 | 7 | PWA | ⬜ |
 | 8 | GitHub Pages Deployment | ⬜ |
 | 9 | Mode System: Data Transfer & Settings wiring | ⬜ |
@@ -162,7 +162,29 @@ One commit per phase: `phase(N): <what was built and verified>`.
   forced false when Dual = 0. Submit builds the flight; LogTab merges onto the existing doc for edit
   (keeps `_id/_rev`) or calls `addFlight(fields)` for new.
 
-## What Phase 6 (Settings) needs
+## Files built in Phase 6
+
+- `settings/EntityForm.jsx` (config-driven add/edit modal), `settings/AircraftSettings.jsx`,
+  `settings/AirportSettings.jsx`, `settings/LicenseSettings.jsx` (read-only requirements + editable
+  notes), and `settings/SettingsTab.jsx` (renders the three sections; mode block is Phase 9).
+- All CRUD goes through the Phase-5 `useSettings()` hook.
+- **Render-test caveat:** components that import `useSettings` transitively pull in `pouchdb` →
+  `leveldown` (native binding) which crashes inside an esbuild **node** bundle. So SSR render-tests
+  only cover pouchdb-free components (EntityForm, Overview/Log presentational pieces). Data paths
+  are verified separately against a temp PouchDB. Don't try to SSR a component that imports a hook.
+
+## What Phase 7 (PWA) needs
+
+- Add `VitePWA` to `vite.config.js` exactly per Section 14 (registerType autoUpdate, manifest,
+  workbox globPatterns + navigateFallback, `devOptions: { enabled: false }`). The dynamic `base`
+  is already wired; pass it to the plugin + manifest `start_url`/`scope`.
+- PWA icons: `public/icons/icon-192.png`, `icon-512.png` must exist (Section 3). None yet — generate
+  simple placeholder PNGs (solid cockpit-navy with ✈) so the manifest/`apple-touch-icon` resolve.
+- iOS meta tags already in `index.html` (added Phase 1).
+- Verify: `npm run build` emits `sw.js` + `manifest.webmanifest`; `npm run preview` at
+  `/pilotlog/` loads; offline reload still serves the shell.
+
+## Original Phase-6 (Settings) notes (now done)
 
 - `settings/EntityForm.jsx` — reusable add/edit modal for Aircraft & Airports (field config differs).
 - `settings/AircraftSettings.jsx`, `settings/AirportSettings.jsx` — list + add/edit/delete using the
