@@ -25,7 +25,7 @@
 | Commit | Title | Status |
 |--------|-------|--------|
 | 1 | Pilot documents · crew multi-select · passengers | ✅ complete & verified (`c7511c9`) |
-| 2 | Flight practice indicator + configurable thresholds | ✅ complete & verified (`<hash-c2>`) |
+| 2 | Flight practice indicator + configurable thresholds | ✅ complete & verified (`c40afff`) |
 | 3 | Aircraft proficiency dashboard | ⬜ not started |
 
 ### Commit 1 — what was built
