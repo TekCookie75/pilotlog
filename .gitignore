@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Build output — GitHub Actions rebuilds from source
+dist/
+
+# Local environment files — contain real passwords, never commit
+.env
+.env.local
+.env.*.local
+docker/.env
+
+# CouchDB data files — contain all flight log data, never commit
+docker/data/
+
+# TLS certificates and private keys — never commit
+docker/certs/
+certs/
+*.pem
+*.key
+*.crt
+*.p12
+
+# macOS
+.DS_Store
+
+# Editor
+.vscode/
+.idea/

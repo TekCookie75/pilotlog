@@ -1,0 +1,23 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Global reset / base — the only custom CSS in the project (Section 2 allows a global reset). */
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background-color: #0F1923; /* cockpit.bg — avoids white flash before React mounts */
+    color: #E8EDF2;            /* cockpit.text */
+    font-family: 'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Numeric / data values use the monospace instrument font via Tailwind's font-mono. */
+}

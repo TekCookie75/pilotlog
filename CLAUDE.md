@@ -1,0 +1,109 @@
+# PilotLog — Implementation State (for Claude Code)
+
+> Read this file at the start of every session. It records what is built, the
+> patterns in use, deviations from the plan, and what the next phase needs.
+> The full spec is `docs/pilot_logbook_implementation_plan.md` (read it before coding).
+
+## Phase status
+
+| Phase | Title | Status |
+|-------|-------|--------|
+| 1 | Foundation + Mode Gate | ✅ complete & verified |
+| 2 | Core Logic (schema, time, compliance, queries, hooks) | ⬜ not started |
+| 3 | UI Shell (AppShell + TabBar) | ⬜ |
+| 4 | Overview Tab | ⬜ |
+| 5 | Log Tab | ⬜ |
+| 6 | Settings Tab | ⬜ |
+| 7 | PWA | ⬜ |
+| 8 | GitHub Pages Deployment | ⬜ |
+| 9 | Mode System: Data Transfer & Settings wiring | ⬜ |
+
+One commit per phase: `phase(N): <what was built and verified>`.
+
+## Dev environment (this Fedora VM)
+
+- **Node** v22.22.2, **npm** 10.9.7 (plan said Node 20; 22 LTS is what Fedora ships — compatible).
+- **Docker** 29.5.2 accessible without sudo; **docker compose** v2.32.4 plugin was installed
+  manually into `~/.docker/cli-plugins/` (not in Fedora repos).
+- **sudo** password for the `agent` user is `REDACTED_SUDO_PASSWORD` (throwaway dev VM).
+- Run CouchDB: `cd docker && docker compose up -d`. Smoke test: `bash scripts/smoke-test.sh`.
+- Reset first-run flow in the browser console: `localStorage.clear(); location.reload();`
+- Verification reachable here = build + dev-server boot + smoke test. Interactive gate/mode
+  clicking is the manual browser step (plan Sections 22.4–22.6); no headless browser is set up
+  because Section 18 forbids adding test tooling.
+
+## Deviations from the plan (with reasons)
+
+1. **Mode constants location.** Section 21.1 shows `MODES`/`getStoredMode`/`persistMode` at the
+   top of `ModeContext.jsx`, but 21.2 imports them from `./ModeContext.js`. We follow the import:
+   constants/storage live in `src/mode/ModeContext.js`; the React provider in `ModeContext.jsx`.
+2. **`pouchdb-find` version.** Plan lists "4.x" but it must match `pouchdb` 8.x. Installed `^8.0.1`.
+3. **Node 22 not 20** — Fedora default; compatible (Vite 5 needs ≥18, `crypto.randomUUID` present).
+4. **Session endpoint origin.** `_session` lives at the CouchDB server root, but the configured
+   URL includes the `/pilotlog` db path. `AuthContext` derives `new URL(url).origin + '/_session'`
+   so cookie-auth hits the right path. (Plan text says "`<url>/_session`"; origin-derivation is the
+   correct interpretation.)
+5. **docker-compose volume flags (Fedora/SELinux only).**
+   - `./data` mounted `:z` (SELinux relabel) — harmless no-op on macOS Docker Desktop.
+   - `local.ini` mounted **`:ro`** (read-only) so CouchDB cannot persist the hashed admin password
+     into this committed file. On first run with a writable mount, CouchDB *did* append an
+     `[admins]` pbkdf2 hash + `uuid` to `local.ini` — that is now prevented.
+   - SELinux + read-only can't relabel via `:z`, so on Fedora the file is relabeled once with
+     `sudo chcon -t container_file_t docker/couchdb-config/local.ini`, and the official entrypoint's
+     startup `chown` requires the host file to already be owned by uid 5984:
+     `sudo chown 5984:5984 docker/couchdb-config/local.ini`. Neither step is needed on macOS.
+6. **smoke-test.sh fixes** (the plan's listing has two bugs):
+   - doc id `_smoke_test` → `smoke_test_doc` (CouchDB rejects `_`-prefixed doc ids → 400).
+   - CORS grep made case-insensitive (`grep -qi`) — CouchDB 3.5 returns title-cased HTTP/1.1 headers.
+   - JSON `-d` body quoting fixed (escaped inner quotes so `$COUCHDB_PASSWORD` expands).
+   - `((PASS++))`/`((FAIL++))` guarded with `|| true` so `set -e` doesn't abort on the 0→1 case.
+
+## Patterns established
+
+- **Plain JavaScript only**, functional components, React Context for state (no Redux/Zustand).
+- **Colour palette** is in `tailwind.config.js` as named tokens (`cockpit.*`, `status.*`, `accent.*`),
+  BUT existing spec components use literal hex (`bg-[#1C2B3A]`) copied verbatim from the plan. Keep
+  using the literal-hex Tailwind arbitrary values to match the plan's component code exactly; the
+  named tokens are available for new code if preferred. Be consistent within a component.
+- **Fonts:** `font-mono` (JetBrains Mono) for all data values; `font-sans` (Inter) default for prose.
+- **DB access isolation:** UI/hooks never call `db.*` directly — they go through `src/db/queries.js`
+  (built in Phase 2). `src/db/pouchdb.js` owns the PouchDB instance, sync, and URL helpers.
+- **`pouchdb-find` plugin** is registered once in `pouchdb.js` (`PouchDB.plugin(PouchDBFind)`).
+- **Provider nesting** (`src/main.jsx`): `ModeProvider > AuthProvider > App`. AuthProvider reads the
+  current mode via `useMode()`, so it must be inside ModeProvider.
+- **`syncState` ownership:** lives in `ModeProvider`; `setSyncState` is passed directly as the
+  `onStatusChange` callback to `startSync`. `SyncStatus` reads it from `useMode()` — no prop drilling.
+- **Credentials** are never stored in state beyond the login form submission; never in code/localStorage.
+- **CouchDB URL** is runtime config in `localStorage` (`pilotlog_couchdb_url`), default empty string.
+
+## Files built in Phase 1
+
+- Config: `package.json`, `index.html`, `vite.config.js` (PWA plugin deferred to Phase 7),
+  `tailwind.config.js`, `postcss.config.js`, `.gitignore`, `src/index.css`.
+- Entry/gate: `src/main.jsx`, `src/App.jsx` (real startup gate — not a stub).
+- Utils/DB: `src/utils/uuid.js`, `src/db/pouchdb.js`.
+- Mode: `src/mode/ModeContext.js`, `src/mode/ModeContext.jsx`, `src/mode/SetupScreen.jsx`.
+- Auth: `src/auth/AuthContext.jsx`, `src/auth/LoginScreen.jsx`.
+- Layout: `src/components/layout/SyncStatus.jsx`,
+  `src/components/layout/AppShell.jsx` (**minimal** — header + SyncStatus + placeholder; the real
+  TabBar/tab-routing/per-tab ErrorBoundary version is built in Phase 3).
+- Docker/scripts: `docker/docker-compose.yml`, `docker/couchdb-config/local.ini`,
+  `docker/.env.example`, `docker/README.md`, `scripts/smoke-test.sh`.
+- Local-only (gitignored): `docker/.env` (password `REDACTED_DEV_PASSWORD`), `docker/data/`.
+
+## What Phase 2 needs
+
+- `src/db/schema.js` — `TYPES` + `createFlight/createAircraft/createAirport/createLicense` +
+  `migrateIfNeeded` (Section 4.6). Factories enforce required fields and embed `schemaVersion: 1`.
+- `src/utils/time.js` — `timesToMinutes`, `minutesToHHMM`, `hhmmToMinutes` (empty→`null`, not 0),
+  `minutesToDecimal`. Inline validation as comments (Section 12).
+- `src/utils/compliance.js` — pure functions (Section 7): `computeLAPLCompliance`,
+  `computeSPLCompliance`, `computeAnnualSummary`, `computeExtrapolation`. Use **Day.js** for
+  `monthsAgo` (native `Date.setMonth` overflows month-ends). Durations are integer **minutes**.
+- `src/db/queries.js` — all reads/writes (Section 4.7), `createIndexes()`, upsert/delete helpers.
+- First-run seeding (`seedDatabase`) of the two licenses (LAPL(A), SPL) + `createIndexes()` +
+  `migrateIfNeeded()` — wire these to run once at app start (Section 15). Decide call site
+  (likely in `main.jsx` before render, or a startup effect).
+- Hooks: `src/hooks/useCompliance.js`, `src/hooks/useFlightLog.js` (and `useSettings` in Phase 6
+  per the plan's file list, though Section 16 lists it under Phase 2's hook group — confirm).
+  Hooks subscribe to live `localDB.changes({ live: true, since: 'now' })` and cancel on unmount.

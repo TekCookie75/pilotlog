@@ -1,0 +1,26 @@
+services:
+  couchdb:
+    image: couchdb:3
+    container_name: pilotlog-couchdb
+    restart: unless-stopped
+    ports:
+      - "5984:5984"
+    environment:
+      COUCHDB_USER: ${COUCHDB_USER:-pilot}
+      COUCHDB_PASSWORD: ${COUCHDB_PASSWORD}
+    volumes:
+      # The :z suffix relabels bind mounts for SELinux hosts (Fedora dev VM).
+      # It is a harmless no-op on Docker Desktop for macOS (the deployment target).
+      - ./data:/opt/couchdb/data:z
+      # Mounted read-only (:ro) so CouchDB cannot persist the hashed admin password
+      # into this committed file — the admin comes from COUCHDB_USER/PASSWORD env and
+      # CouchDB writes runtime config to its own docker.ini instead.
+      # SELinux note (Fedora): a read-only mount cannot be relabeled by Docker (no :z),
+      # so on SELinux hosts relabel once with:
+      #   sudo chcon -t container_file_t docker/couchdb-config/local.ini
+      - ./couchdb-config/local.ini:/opt/couchdb/etc/local.d/local.ini:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5984/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3

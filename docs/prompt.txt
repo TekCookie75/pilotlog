@@ -1,0 +1,36 @@
+Read the complete implementation plan at ./docs/pilot_logbook_implementation_plan.md.
+Read the entire document before writing a single line of code.
+
+SESSION STARTUP
+At the start of every session, read CLAUDE.md in the project root if it exists.
+It contains the current implementation state, established patterns, and known issues.
+
+PHASE EXECUTION
+Work through phases in the order defined in Section 16. Do not begin a phase until
+the previous one is fully verified.
+
+Before writing code for each phase:
+1. Output a numbered plan of every file you will create or modify
+2. Wait — do not proceed until the plan is complete
+
+After writing code for each phase:
+3. Run the verification steps listed at the end of that phase
+4. For Phase 1: run `bash scripts/smoke-test.sh` before committing
+5. Only commit once all verification steps pass
+
+COMMITS
+One commit per phase. Format: "phase(N): <what was built and verified>"
+Example: "phase(1): foundation, mode gate, CouchDB verified"
+
+DEPENDENCIES
+Do not add any package not listed in Section 2. If a need arises, stop and explain
+why before touching package.json.
+
+CLAUDE.md MAINTENANCE
+After completing each phase, update CLAUDE.md with:
+- Which phases are complete
+- Patterns established (naming conventions, file structure decisions)
+- Any deviation from the plan and why
+- What the next phase requires
+
+If you are interrupted mid-phase, record the partial state in CLAUDE.md before stopping.
