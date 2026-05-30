@@ -20,6 +20,61 @@
 
 **All 9 phases implemented.** One commit per phase: `phase(N): <what was built and verified>`.
 
+## Extension 4 status (`docs/extension_4_prompt.md`)
+
+| Commit | Title | Status |
+|--------|-------|--------|
+| 1 | Pilot documents · crew multi-select · passengers | ✅ complete & verified (`48e1d7e`) |
+| 2 | Flight practice indicator + configurable thresholds | ⬜ not started |
+| 3 | Aircraft proficiency dashboard | ⬜ not started |
+
+### Commit 1 — what was built
+- **New doc type `pilot`** `{ firstName, lastName, phone, licenseIds[], notes }` — `createPilot()` in
+  `schema.js`, `TYPES.PILOT`. `licenseIds` = array of existing License `_id`s the pilot holds (no
+  field added to License docs). Helper `pilotFullName(pilot)` → `src/utils/format.js` (new file).
+- **Flight gains `pilotIds: string[]` (0–2) + `passengers: string`** (free-text) in `createFlight()`.
+- **`getAllPilots()`** in `queries.js` (sorts lastName→firstName).
+- **`useSettings()`** now also returns `pilots`, `upsertPilot`, `deletePilot` (pilots have NO
+  uniqueness guard — two people can share a name; new input → `createPilot`, edits upsert directly).
+- **`PilotSelector.jsx`** (new, `components/log/`) — chip multi-select, **max 2**, name search,
+  inline "+ Add new pilot" mini-form that `createPilot()`→`upsertDocument()` without closing
+  FlightForm. Keeps a local `extraNames` map so a just-created pilot's chip resolves before the live
+  `useSettings` listener refreshes. Click-outside closes the dropdown.
+- **`FlightForm`** gains Crew (`PilotSelector`) + Passengers fields; `pilots` passed from `LogTab`.
+- **`FlightTable`** builds `pilotMap` (`_id`→full name), passes to each `FlightRow`; new **Crew** +
+  **PAX** columns (after Notes, `hidden sm:table-cell` like SEP/UL/PIC/Dual); totals cells blank.
+  A deleted pilot whose id no longer resolves renders **`?`** — no crash, no FK constraint.
+- **`PilotSettings.jsx`** (new, `components/settings/`) — list `"{lastName}, {firstName}"` + a badge
+  per held license; CRUD via `EntityForm`. Inserted in `SettingsTab` between Aircraft and Airport.
+- **`EntityForm`** extended with a **`checkbox-group`** field type (array value) for pilot licenses,
+  plus `tel` input type. Existing text/select/textarea fields unchanged.
+
+### Commit 1 — deviations
+1. **`migrateIfNeeded()` rewritten** (was: only stamp `schemaVersion` on docs missing it). It now
+   per-doc merges a patch object so it can ALSO backfill later-added fields — for Ext-1 it backfills
+   `pilotIds:[]` / `passengers:''` on existing flight docs (which already have `schemaVersion:1`, so
+   the old filter would have skipped them). Idempotent: returns count of docs actually changed; a
+   second run is a 0 no-op. This is the structure Commit 2 will extend for `license.proficiency`.
+
+### Commit 1 — verification done
+- `npm run build` ✓ (179.64 kB gz, under budget; pre-existing Chart.js chunk hint only).
+- 23 throwaway data-layer assertions vs temp PouchDB (createPilot validation/trim/defaults; flight
+  pilotIds/passengers defaults + passthrough + type-guards; migrate backfill/stamp/untouched/no-op;
+  pilot sort). 5 `renderToStaticMarkup` assertions on `FlightRow` (crew join, PAX, em-dash, `?`
+  fallback, undefined-fields tolerated). Smoke test 7/7. No package.json/lock changes.
+- `PilotSelector`/`PilotSettings`/`FlightForm` import pouchdb transitively → not SSR-tested (build
+  compiles their JSX); their data paths use the verified `createPilot`/`upsertDocument`.
+- **Manual (browser):** the interactive items in Ext §1.10 (chip add/remove, inline add-new-pilot,
+  edit pre-fill, mobile 375px column hiding) — consistent with the project's manual-UI gate.
+
+### Commit 2 requires (next)
+- `license.proficiency { targetHoursPerYear, currentDays, rustyDays }` in `createLicense()` + the two
+  seed docs (LAPL 20/45/90, SPL 12/45/90) + a `migrateIfNeeded` branch (use the new patch structure).
+- `computePracticeIndicator(flights, licenseType, thresholds)` in `compliance.js`; wire into
+  `useCompliance` (load licenses, derive thresholds, return `laplPractice`/`splPractice`).
+- `PracticeIndicator.jsx` (overview) + add a "Flight Practice" sub-section to `ComplianceTable`;
+  editable "Flight Practice Targets" block in `LicenseSettings` with `rustyDays > currentDays` guard.
+
 ## Remaining MANUAL steps (need a real device/browser/GitHub account — not doable in this VM)
 
 - **Interactive UI walkthrough** (plan Sections 22.4–22.6): SetupScreen → pick mode; Sync→login;

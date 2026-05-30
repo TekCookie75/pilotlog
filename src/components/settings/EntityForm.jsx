@@ -1,8 +1,10 @@
 // src/components/settings/EntityForm.jsx
-// Reusable, config-driven add/edit modal for simple entities (Aircraft, Airport).
+// Reusable, config-driven add/edit modal for simple entities (Aircraft, Airport, Pilot).
 // Props:
 //   title    — heading
-//   fields   — [{ name, label, type:'text'|'select'|'textarea', options?, required?, placeholder? }]
+//   fields   — [{ name, label, type:'text'|'tel'|'select'|'textarea'|'checkbox-group',
+//                 options?, required?, placeholder? }]
+//              checkbox-group holds an array of selected option values.
 //   initial  — existing doc (edit) or null (add)
 //   onSubmit — (values) => void   (values keyed by field name)
 //   onClose  — () => void
@@ -12,18 +14,28 @@ import { X } from 'lucide-react';
 export default function EntityForm({ title, fields, initial, onSubmit, onClose }) {
   const [values, setValues] = useState(() => {
     const v = {};
-    for (const f of fields) v[f.name] = initial?.[f.name] ?? '';
+    for (const f of fields) {
+      v[f.name] = f.type === 'checkbox-group'
+        ? (Array.isArray(initial?.[f.name]) ? initial[f.name] : [])
+        : (initial?.[f.name] ?? '');
+    }
     return v;
   });
   const set = (name, value) => setValues((p) => ({ ...p, [name]: value }));
+  const toggle = (name, optValue) => setValues((p) => {
+    const cur = Array.isArray(p[name]) ? p[name] : [];
+    return { ...p, [name]: cur.includes(optValue)
+      ? cur.filter((x) => x !== optValue)
+      : [...cur, optValue] };
+  });
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
   async function handleSubmit(e) {
     e.preventDefault();
-    // Required-field guard.
+    // Required-field guard (only for scalar fields).
     for (const f of fields) {
-      if (f.required && !String(values[f.name]).trim()) return;
+      if (f.required && f.type !== 'checkbox-group' && !String(values[f.name]).trim()) return;
     }
     setError(null);
     setBusy(true);
@@ -72,9 +84,22 @@ export default function EntityForm({ title, fields, initial, onSubmit, onClose }
               ) : f.type === 'textarea' ? (
                 <textarea rows={2} className={inputCls} placeholder={f.placeholder}
                           value={values[f.name]} onChange={(e) => set(f.name, e.target.value)} />
+              ) : f.type === 'checkbox-group' ? (
+                <div className="flex flex-col gap-1.5 pt-0.5">
+                  {f.options.length === 0 ? (
+                    <span className="text-[#8A9BB0] text-xs font-mono">none available</span>
+                  ) : f.options.map((o) => (
+                    <label key={o.value} className="flex items-center gap-2 cursor-pointer">
+                      <input type="checkbox" className="w-4 h-4 accent-[#3B82F6]"
+                             checked={(values[f.name] ?? []).includes(o.value)}
+                             onChange={() => toggle(f.name, o.value)} />
+                      <span className="text-[#E8EDF2] text-sm">{o.label}</span>
+                    </label>
+                  ))}
+                </div>
               ) : (
-                <input type="text" className={inputCls} placeholder={f.placeholder}
-                       required={f.required}
+                <input type={f.type === 'tel' ? 'tel' : 'text'} className={inputCls}
+                       placeholder={f.placeholder} required={f.required}
                        value={values[f.name]} onChange={(e) => set(f.name, e.target.value)} />
               )}
             </label>

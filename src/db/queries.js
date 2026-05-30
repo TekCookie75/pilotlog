@@ -46,6 +46,13 @@ export async function getAllLicenses() {
   return result.docs;
 }
 
+export async function getAllPilots() {
+  const result = await localDB.find({ selector: { type: 'pilot' } });
+  return result.docs.sort((a, b) =>
+    a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName)
+  );
+}
+
 // ── Uniqueness guards ─────────────────────────────────────────────────────────
 // Aircraft registration and airport ICAO must each be unique. PouchDB/CouchDB have
 // no native unique secondary index, so uniqueness is enforced at the app layer by

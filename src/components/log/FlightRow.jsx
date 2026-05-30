@@ -13,7 +13,9 @@ function formatDate(iso) {
   return `${d}.${m}.${y}`;
 }
 
-export default function FlightRow({ flight: f, aircraftName, onEdit, onDelete }) {
+export default function FlightRow({ flight: f, aircraftName, pilotMap, onEdit, onDelete }) {
+  // Resolve crew _ids to names; a deleted pilot (id no longer in the map) shows "?".
+  const crew = (f.pilotIds ?? []).map((id) => pilotMap?.get(id) ?? '?').join(', ');
   return (
     <tr className="border-t border-[#2A3F52] text-[#E8EDF2]">
       <td className="py-2 px-2 whitespace-nowrap font-mono">{formatDate(f.date)}</td>
@@ -34,6 +36,8 @@ export default function FlightRow({ flight: f, aircraftName, onEdit, onDelete })
       <td className="py-2 px-2 whitespace-nowrap font-mono text-right hidden sm:table-cell bg-[#F59E0B]/5">{dash(f.dualMinutes)}</td>
       <td className="py-2 px-2 text-center hidden sm:table-cell">{f.isUPF ? '✓' : ''}</td>
       <td className="py-2 px-2 text-[#8A9BB0] text-xs max-w-[10rem] truncate hidden md:table-cell" title={f.notes}>{f.notes}</td>
+      <td className="py-2 px-2 text-[#E8EDF2] text-xs max-w-[12rem] truncate hidden sm:table-cell" title={crew}>{crew || '—'}</td>
+      <td className="py-2 px-2 text-[#8A9BB0] text-xs max-w-[10rem] truncate hidden sm:table-cell" title={f.passengers}>{f.passengers || '—'}</td>
       <td className="py-2 px-2 whitespace-nowrap text-right">
         <button onClick={() => onEdit(f)} aria-label="Edit flight"
                 className="p-1.5 text-[#8A9BB0] hover:text-[#3B82F6] transition-colors">

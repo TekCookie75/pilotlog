@@ -6,29 +6,31 @@
 import { useCallback, useEffect, useState } from 'react';
 import { localDB } from '../db/pouchdb.js';
 import {
-  getAllAircraft, getAllAirports, getAllLicenses,
+  getAllAircraft, getAllAirports, getAllLicenses, getAllPilots,
   upsertDocument, deleteDocument,
   assertUniqueAircraftRegistration, assertUniqueAirportIcao,
 } from '../db/queries.js';
-import { createAircraft, createAirport } from '../db/schema.js';
+import { createAircraft, createAirport, createPilot } from '../db/schema.js';
 
 export function useSettings() {
   const [aircraft, setAircraft] = useState([]);
   const [airports, setAirports] = useState([]);
   const [licenses, setLicenses] = useState([]);
+  const [pilots, setPilots]     = useState([]);
   const [loading, setLoading]   = useState(true);
 
   useEffect(() => {
     let cancelled = false;
 
     async function load() {
-      const [ac, ap, lic] = await Promise.all([
-        getAllAircraft(), getAllAirports(), getAllLicenses(),
+      const [ac, ap, lic, pil] = await Promise.all([
+        getAllAircraft(), getAllAirports(), getAllLicenses(), getAllPilots(),
       ]);
       if (!cancelled) {
         setAircraft(ac);
         setAirports(ap);
         setLicenses(lic);
+        setPilots(pil);
         setLoading(false);
       }
     }
@@ -58,10 +60,17 @@ export function useSettings() {
   const deleteAirport  = useCallback((doc) => deleteDocument(doc), []);
   const upsertLicense  = useCallback((doc) => upsertDocument(doc), []); // notes-only edits
 
+  // Pilots have no uniqueness constraint (two people can share a name). New input
+  // (no _id) goes through the factory for validation/defaults; edits upsert directly.
+  const upsertPilot = useCallback((input) =>
+    upsertDocument(input._id ? input : createPilot(input)), []);
+  const deletePilot = useCallback((doc) => deleteDocument(doc), []);
+
   return {
-    aircraft, airports, licenses, loading,
+    aircraft, airports, licenses, pilots, loading,
     upsertAircraft, deleteAircraft,
     upsertAirport, deleteAirport,
     upsertLicense,
+    upsertPilot, deletePilot,
   };
 }

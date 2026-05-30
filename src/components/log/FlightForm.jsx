@@ -5,6 +5,7 @@
 import { useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { timesToMinutes, minutesToHHMM, hhmmToMinutes } from '../../utils/time.js';
+import PilotSelector from './PilotSelector.jsx';
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
@@ -25,18 +26,21 @@ function initialState(flight) {
       dual:          minutesToHHMM(flight.dualMinutes),
       isUPF:         flight.isUPF ?? false,
       notes:         flight.notes ?? '',
+      pilotIds:      Array.isArray(flight.pilotIds) ? flight.pilotIds : [],
+      passengers:    flight.passengers ?? '',
     };
   }
   return {
     date: todayISO(), aircraftId: '', departureId: '', destinationId: '',
     departureTime: '', landingTime: '', duration: '0:00', landings: 1,
     sep: '0:00', ul: '0:00', pic: '0:00', dual: '0:00', isUPF: false, notes: '',
+    pilotIds: [], passengers: '',
   };
 }
 
 const m = (s) => hhmmToMinutes(s) ?? 0; // h:mm string -> minutes (empty -> 0)
 
-export default function FlightForm({ flight, aircraft, airports, onSubmit, onClose }) {
+export default function FlightForm({ flight, aircraft, airports, pilots, onSubmit, onClose }) {
   const [v, setV] = useState(() => initialState(flight));
   const set = (patch) => setV((prev) => ({ ...prev, ...patch }));
 
@@ -112,6 +116,8 @@ export default function FlightForm({ flight, aircraft, airports, onSubmit, onClo
       dualMinutes:     dualMin,
       isUPF:           canUPF ? v.isUPF : false,
       notes:           v.notes,
+      pilotIds:        v.pilotIds,
+      passengers:      v.passengers,
     };
     onSubmit(fields);
   }
@@ -240,6 +246,22 @@ export default function FlightForm({ flight, aircraft, airports, onSubmit, onClo
             <span className={labelCls}>Notes</span>
             <textarea rows={2} className={inputCls}
                       value={v.notes} onChange={(e) => set({ notes: e.target.value })} />
+          </label>
+
+          <div className="flex flex-col gap-1 col-span-2">
+            <span className={labelCls}>Crew (max 2)</span>
+            <PilotSelector
+              value={v.pilotIds}
+              onChange={(ids) => set({ pilotIds: ids })}
+              pilots={pilots ?? []}
+            />
+          </div>
+
+          <label className="flex flex-col gap-1 col-span-2">
+            <span className={labelCls}>Passengers</span>
+            <input type="text" autoComplete="off" className={inputCls}
+                   placeholder="e.g. Familie Müller, 3 Vereinsmitglieder"
+                   value={v.passengers} onChange={(e) => set({ passengers: e.target.value })} />
           </label>
         </div>
 

@@ -4,6 +4,7 @@
 // mode switcher.
 import { useMode } from '../../mode/ModeContext.jsx';
 import AircraftSettings from './AircraftSettings.jsx';
+import PilotSettings from './PilotSettings.jsx';
 import AirportSettings from './AirportSettings.jsx';
 import LicenseSettings from './LicenseSettings.jsx';
 import ConnectionSettings from './ConnectionSettings.jsx'; // Mode 1 (Sync)
@@ -16,6 +17,7 @@ export default function SettingsTab() {
   return (
     <div className="p-4 space-y-6 max-w-3xl mx-auto">
       <AircraftSettings />
+      <PilotSettings />
       <AirportSettings />
       <LicenseSettings />
 

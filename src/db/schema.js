@@ -8,6 +8,7 @@ export const TYPES = Object.freeze({
   AIRCRAFT: 'aircraft',
   AIRPORT:  'airport',
   LICENSE:  'license',
+  PILOT:    'pilot',
 });
 
 export function createFlight(fields = {}) {
@@ -35,6 +36,28 @@ export function createFlight(fields = {}) {
     dualMinutes:     fields.dualMinutes     ?? 0,
     isUPF:           fields.isUPF           ?? false,
     notes:           fields.notes           ?? '',
+    // 0–2 Pilot document _ids. The logbook owner is always one of the pilots but has
+    // no special status in the data model — just a regular pilot entry.
+    pilotIds:        Array.isArray(fields.pilotIds) ? fields.pilotIds : [],
+    // Free-text passengers (changes frequently, not structured), e.g. "Familie Müller".
+    passengers:      typeof fields.passengers === 'string' ? fields.passengers : '',
+  };
+}
+
+// Pilot — crew member that can be attached to flights. `licenseIds` lists which existing
+// License document _ids this pilot holds; no field is added to the License document itself.
+export function createPilot(fields = {}) {
+  if (!fields.firstName?.trim()) throw new Error('createPilot: firstName is required');
+  if (!fields.lastName?.trim())  throw new Error('createPilot: lastName is required');
+  return {
+    _id:           `pilot::${randomUUID()}`,
+    type:          TYPES.PILOT,
+    schemaVersion: 1,
+    firstName:     fields.firstName.trim(),
+    lastName:      fields.lastName.trim(),
+    phone:         fields.phone ?? '',
+    licenseIds:    Array.isArray(fields.licenseIds) ? fields.licenseIds : [],
+    notes:         fields.notes ?? '',
   };
 }
 
@@ -119,15 +142,25 @@ export async function seedDatabase(db) {
   return 0;
 }
 
-// Schema migration on startup — detects and upgrades documents missing schemaVersion.
-// Call once at app start, before rendering anything.
+// Schema migration on startup — stamps schemaVersion on stale docs AND backfills
+// fields added by later extensions onto existing documents. Call once at app start,
+// before rendering anything. Each doc is patched only with the keys it is missing, so
+// re-running is a no-op once migrated (returns the number of docs actually changed).
 export async function migrateIfNeeded(db) {
   const result = await db.allDocs({ include_docs: true });
-  const stale = result.rows
-    .map(r => r.doc)
-    .filter(d => d._id && !d._id.startsWith('_') && !d.schemaVersion);
-  if (stale.length === 0) return 0;
-  const upgraded = stale.map(d => ({ ...d, schemaVersion: 1 }));
-  await db.bulkDocs(upgraded);
-  return stale.length;
+  const patched = [];
+  for (const row of result.rows) {
+    const d = row.doc;
+    if (!d._id || d._id.startsWith('_')) continue;
+    const patch = {
+      ...(!d.schemaVersion ? { schemaVersion: 1 } : {}),
+      // Ext-1: crew + passengers on flights (Section 1.3 of the extension).
+      ...(d.type === 'flight' && d.pilotIds   === undefined ? { pilotIds:   [] } : {}),
+      ...(d.type === 'flight' && d.passengers === undefined ? { passengers: '' } : {}),
+    };
+    if (Object.keys(patch).length > 0) patched.push({ ...d, ...patch });
+  }
+  if (patched.length === 0) return 0;
+  await db.bulkDocs(patched);
+  return patched.length;
 }

@@ -6,16 +6,24 @@ import { useMemo } from 'react';
 import { Plus } from 'lucide-react';
 import FlightRow from './FlightRow.jsx';
 import { minutesToHHMM } from '../../utils/time.js';
+import { pilotFullName } from '../../utils/format.js';
 
 const th = 'py-2 px-2 font-medium text-[#8A9BB0] text-xs uppercase tracking-wide whitespace-nowrap';
 
-export default function FlightTable({ flights, aircraft, onAdd, onEdit, onDelete }) {
+export default function FlightTable({ flights, aircraft, pilots = [], onAdd, onEdit, onDelete }) {
   // id -> name lookup for the aircraft column (registration is denormalised on the flight).
   const nameById = useMemo(() => {
     const m = {};
     for (const a of aircraft) m[a._id] = a.name;
     return m;
   }, [aircraft]);
+
+  // id -> "firstName lastName" for the Crew column. A deleted pilot whose _id no longer
+  // resolves renders as "?" in FlightRow — no crash, no hard FK constraint.
+  const pilotMap = useMemo(
+    () => new Map(pilots.map((p) => [p._id, pilotFullName(p)])),
+    [pilots]
+  );
 
   const totals = useMemo(() => flights.reduce((t, f) => ({
     duration: t.duration + f.durationMinutes,
@@ -64,6 +72,8 @@ export default function FlightTable({ flights, aircraft, onAdd, onEdit, onDelete
                 <th className={`${th} text-right hidden sm:table-cell bg-[#F59E0B]/10`}>Dual</th>
                 <th className={`${th} text-center hidden sm:table-cell`}>ÜPF</th>
                 <th className={`${th} hidden md:table-cell`}>Notes</th>
+                <th className={`${th} hidden sm:table-cell`}>Crew</th>
+                <th className={`${th} hidden sm:table-cell`}>PAX</th>
                 <th className={`${th} text-right`}>Actions</th>
               </tr>
             </thead>
@@ -73,6 +83,7 @@ export default function FlightTable({ flights, aircraft, onAdd, onEdit, onDelete
                   key={f._id}
                   flight={f}
                   aircraftName={nameById[f.aircraftId]}
+                  pilotMap={pilotMap}
                   onEdit={onEdit}
                   onDelete={onDelete}
                 />
@@ -91,6 +102,8 @@ export default function FlightTable({ flights, aircraft, onAdd, onEdit, onDelete
                 <td className={`${tdNum} hidden sm:table-cell`}>{minutesToHHMM(totals.dual)}</td>
                 <td className="py-2 px-2 text-center font-mono hidden sm:table-cell">{totals.upf}</td>
                 <td className="hidden md:table-cell" />
+                <td className="hidden sm:table-cell" />
+                <td className="hidden sm:table-cell" />
                 <td />
               </tr>
             </tfoot>

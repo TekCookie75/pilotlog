@@ -19,7 +19,7 @@ export default function LogTab() {
   const [modal, setModal] = useState(null); // null | { flight: doc|null }
 
   const { flights, addFlight, updateFlight, deleteFlight } = useFlightLog(year);
-  const { aircraft, airports } = useSettings();
+  const { aircraft, airports, pilots } = useSettings();
 
   // Distinct years present in the DB plus the current year (Section 10.2).
   useEffect(() => {
@@ -53,6 +53,7 @@ export default function LogTab() {
         <FlightTable
           flights={flights}
           aircraft={aircraft}
+          pilots={pilots}
           onAdd={() => setModal({ flight: null })}
           onEdit={(f) => setModal({ flight: f })}
           onDelete={handleDelete}
@@ -65,6 +66,7 @@ export default function LogTab() {
           flight={modal.flight}
           aircraft={aircraft}
           airports={airports}
+          pilots={pilots}
           onSubmit={handleSubmit}
           onClose={() => setModal(null)}
         />
