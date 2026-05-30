@@ -15,7 +15,7 @@
 | 5 | Log Tab | ✅ complete & verified |
 | 6 | Settings Tab | ✅ complete & verified |
 | 7 | PWA | ✅ complete & verified |
-| 8 | GitHub Pages Deployment | ⬜ |
+| 8 | GitHub Pages Deployment | ✅ config complete & verified (push is a user step) |
 | 9 | Mode System: Data Transfer & Settings wiring | ⬜ |
 
 One commit per phase: `phase(N): <what was built and verified>`.
@@ -187,7 +187,38 @@ One commit per phase: `phase(N): <what was built and verified>`.
   true no-network SW offline reload (Section 22.7). App-level offline (Local mode / PouchDB) already
   works without any server.
 
-## What Phase 8 (GitHub Pages deploy) needs
+## Files built in Phase 8
+
+- `.github/workflows/deploy.yml` — verbatim Section 20.2 (workflow `permissions: {}`, job
+  `contents: write`, `npm ci` + `npm run build`, `peaceiris/actions-gh-pages@v4`, no `force_orphan`).
+- Verified: `npm ci` exits 0 (lockfile in sync → CI install works); `npm run build` OK; base is
+  `/pilotlog/`; pre-push audit (Section 22.11) all green (no `.env`/data/certs/pem staged; CORS not
+  wildcard; `docker/.env` ignored; no hardcoded creds in `src/`); smoke test 7/7.
+- **User steps (need their GitHub account — cannot be done from this VM):** create the GitHub repo
+  `pilotlog`, `git push origin main`, set Pages source to `gh-pages` branch, replace
+  `YOUR_GITHUB_USERNAME` in `docker/couchdb-config/local.ini` `[cors] origins` with the real
+  username (note: that file is mounted read-only + owned by uid 5984 on this VM — `sudo` to edit),
+  then Add-to-Home-Screen on iPhone. There is no git remote configured here by design.
+
+## What Phase 9 (Mode System: data transfer + settings wiring) needs
+
+- `utils/data-transfer.js` — `exportDatabase(db)` (downloads JSON, excludes `_design`/`_local`) and
+  `importDatabase(db, file)` (50 MB guard, version check, type allowlist, strip `_rev`, batch-fetch
+  revs to upsert without 409). Verbatim Section 21.7 — but verify the upsert/no-409 path against a
+  temp PouchDB (this was a flagged risk: S-4).
+- `settings/DataManagement.jsx` (Section 21.8) — export/import card with status messages.
+- `settings/ConnectionSettings.jsx` (Section 11.4) — CouchDB URL (localStorage via
+  `getCouchDbUrl`/`setCouchDbUrl`), Test Connection (`GET <origin>/_session`), Reconnect
+  (`stopSync`+`startSync`), Sign Out (`logout()` from AuthContext + `stopSync`). Reuse the
+  origin-derivation pattern from AuthContext (don't append `/_session` to the db URL).
+- `ModeSwitchCard` (Section 21.10) — confirm step; calls `selectMode(otherMode)`.
+- Wire `SettingsTab` (Section 21.9): `{mode === MODES.SYNC ? <ConnectionSettings/> : <DataManagement/>}`
+  + `<ModeSwitchCard/>` after the three CRUD sections.
+- Verify (Section 16 Phase 9): local mode w/o CouchDB; local→sync replicates; export then re-import
+  same device = 0 conflicts; import merges. The replication/sign-out bits need a browser+CouchDB
+  (manual); the data-transfer export/import logic is unit-verifiable against temp PouchDB.
+
+## Original Phase-8 notes (now done)
 
 - `.github/workflows/deploy.yml` exactly per Section 20.2 (`permissions: {}` at workflow level,
   job `contents: write`, build, `peaceiris/actions-gh-pages@v4`, no `force_orphan`).
