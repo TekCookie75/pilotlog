@@ -9,7 +9,7 @@
 | Phase | Title | Status |
 |-------|-------|--------|
 | 1 | Foundation + Mode Gate | ✅ complete & verified |
-| 2 | Core Logic (schema, time, compliance, queries, hooks) | ⬜ not started |
+| 2 | Core Logic (schema, time, compliance, queries, hooks) | ✅ complete & verified |
 | 3 | UI Shell (AppShell + TabBar) | ⬜ |
 | 4 | Overview Tab | ⬜ |
 | 5 | Log Tab | ⬜ |
@@ -52,6 +52,20 @@ One commit per phase: `phase(N): <what was built and verified>`.
      `sudo chcon -t container_file_t docker/couchdb-config/local.ini`, and the official entrypoint's
      startup `chown` requires the host file to already be owned by uid 5984:
      `sudo chown 5984:5984 docker/couchdb-config/local.ini`. Neither step is needed on macOS.
+7. **Flight queries sort in JS, not in `find()`** (Phase 2). The plan's `getAllFlights`/
+   `getFlightsByYear` use `find({ sort: [{date:'desc'}] })`, but pouchdb-find's planner
+   refuses to sort on `date` while a competing single-field `['type']` index exists
+   ("Cannot sort on field(s) ... using the default index"). `use_index` and `$gte:null`
+   tricks both failed. Fix: filter via the index, then `.sort((a,b)=>b.date.localeCompare(a.date))`
+   in JS — consistent with the in-JS sort the plan already uses for aircraft/airports/licenses.
+   Logbook-sized data makes this trivial. The `['type','date']` index still serves the year range.
+8. **Startup seeding wired in `main.jsx`.** `initDatabase()` (in `queries.js`) runs
+   `createIndexes → migrateIfNeeded → seedDatabase` once before first render, wrapped in
+   `.catch().finally(render)` so a DB-init failure never blocks the UI (offline-first).
+   License seed docs (`LAPL_LICENSE`/`SPL_LICENSE`) live in `schema.js`.
+
+### Phase 1 deviations (carried forward)
+
 6. **smoke-test.sh fixes** (the plan's listing has two bugs):
    - doc id `_smoke_test` → `smoke_test_doc` (CouchDB rejects `_`-prefixed doc ids → 400).
    - CORS grep made case-insensitive (`grep -qi`) — CouchDB 3.5 returns title-cased HTTP/1.1 headers.
@@ -91,7 +105,27 @@ One commit per phase: `phase(N): <what was built and verified>`.
   `docker/.env.example`, `docker/README.md`, `scripts/smoke-test.sh`.
 - Local-only (gitignored): `docker/.env` (password `REDACTED_DEV_PASSWORD`), `docker/data/`.
 
-## What Phase 2 needs
+## Files built in Phase 2
+
+- `src/utils/time.js`, `src/utils/compliance.js` (pure; verified with 26 throwaway node
+  assertions — not committed, per Section 18 "no test tooling").
+- `src/db/schema.js` (factories + `migrateIfNeeded` + license seeds + `seedDatabase`).
+- `src/db/queries.js` (reads/writes + `createIndexes` + `initDatabase` orchestrator).
+- `src/hooks/useFlightLog.js`, `src/hooks/useCompliance.js` (live `changes` listeners).
+- Modified `src/main.jsx` to run `initDatabase()` before render.
+
+## What Phase 3 needs
+
+- `src/components/layout/AppShell.jsx` — replace the minimal Phase-1 placeholder with the
+  responsive shell: header (brand + `<SyncStatus />`), tab content area, and `TabBar`.
+  Wrap each tab in its own `<ErrorBoundary key=...>` (Section 4.9 — class component).
+- `src/components/layout/TabBar.jsx` — Overview / Log / Settings. Fixed bottom on mobile,
+  left vertical nav on desktop (≥1024px). Active-tab state lives in AppShell.
+- `src/components/layout/ErrorBoundary.jsx` — class component per Section 4.9.
+- Tab components don't exist yet (Phases 4–6); for Phase 3, AppShell can route to lightweight
+  placeholders OR import the real tab files as they get built. Keep the gate in App.jsx intact.
+
+## Original Phase-2 notes (now done)
 
 - `src/db/schema.js` — `TYPES` + `createFlight/createAircraft/createAirport/createLicense` +
   `migrateIfNeeded` (Section 4.6). Factories enforce required fields and embed `schemaVersion: 1`.
