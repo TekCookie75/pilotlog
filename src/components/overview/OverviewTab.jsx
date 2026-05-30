@@ -1,11 +1,46 @@
 // src/components/overview/OverviewTab.jsx
-// Phase 3 placeholder — the compliance dashboard (ComplianceTable, TrafficLight,
-// AnnualSummary, Extrapolation) is built in Phase 4 and wired to useCompliance().
+// Live compliance dashboard (Section 9). All data comes from useCompliance(), which
+// loads every flight once and recomputes (pure) on each live PouchDB change.
+import { useCompliance } from '../../hooks/useCompliance.js';
+import ComplianceTable from './ComplianceTable.jsx';
+import AnnualSummary from './AnnualSummary.jsx';
+import Extrapolation from './Extrapolation.jsx';
+
 export default function OverviewTab() {
+  const { lapl, spl, annualSummary, extrapolation, loading } = useCompliance();
+
+  if (loading) {
+    return (
+      <div className="p-6">
+        <p className="text-[#8A9BB0] text-sm font-mono">Loading compliance…</p>
+      </div>
+    );
+  }
+
   return (
-    <section className="p-4">
-      <h1 className="text-white text-lg font-semibold mb-1">Overview</h1>
-      <p className="text-[#8A9BB0] text-sm font-mono">Compliance dashboard — Phase 4.</p>
-    </section>
+    <div className="p-4 space-y-6 max-w-4xl mx-auto">
+      <section className="space-y-4">
+        <h2 className="text-[#8A9BB0] text-xs font-semibold uppercase tracking-wider px-1">
+          24-Month Compliance
+        </h2>
+        <ComplianceTable
+          title="LAPL(A)"
+          legalBasis="FCL.140.A (EASA)"
+          rows={lapl.rows}
+          status={lapl.status}
+          licenseColor="#60A5FA"
+        />
+        <ComplianceTable
+          title="SPL (UL)"
+          legalBasis="§45 LuftPersV"
+          rows={spl.rows}
+          status={spl.status}
+          licenseColor="#34D399"
+        />
+      </section>
+
+      <AnnualSummary rows={annualSummary} />
+      <Extrapolation data={extrapolation} />
+    </div>
   );
 }

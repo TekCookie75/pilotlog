@@ -11,7 +11,7 @@
 | 1 | Foundation + Mode Gate | ✅ complete & verified |
 | 2 | Core Logic (schema, time, compliance, queries, hooks) | ✅ complete & verified |
 | 3 | UI Shell (AppShell + TabBar) | ✅ complete & verified |
-| 4 | Overview Tab | ⬜ |
+| 4 | Overview Tab | ✅ complete & verified |
 | 5 | Log Tab | ⬜ |
 | 6 | Settings Tab | ⬜ |
 | 7 | PWA | ⬜ |
@@ -125,7 +125,35 @@ One commit per phase: `phase(N): <what was built and verified>`.
 - **Minimal placeholders** (to be expanded in their phases): `overview/OverviewTab.jsx`,
   `log/LogTab.jsx`, `settings/SettingsTab.jsx`.
 
-## What Phase 4 (Overview) needs
+## Files built in Phase 4
+
+- `overview/TrafficLight.jsx`, `overview/ComplianceTable.jsx`, `overview/AnnualSummary.jsx`,
+  `overview/Extrapolation.jsx`; `overview/OverviewTab.jsx` wired to `useCompliance()`.
+- Added `decimalHoursToHHMM` to `time.js` (compliance returns decimal hours; AnnualSummary &
+  Extrapolation show `h:mm`; ComplianceTable shows decimal+`h` per Section 9.2).
+- **Verification technique worth reusing:** presentational components were rendered to HTML with
+  `renderToStaticMarkup` via an esbuild **CJS** bundle (`--format=cjs --jsx=automatic`), asserting
+  on output strings. ESM bundling breaks react-dom/server's `require('stream')` — use CJS. This
+  catches prop/render bugs the (non-executing) `vite build` misses. Throwaway, not committed.
+- `ComplianceTable.fmt` drops trailing `.0` so the integer min renders "12 h" not "12.0 h".
+
+## What Phase 5 (Log) needs
+
+- `react-chartjs-2` + `chart.js` are installed (Phase 1). MonthlyChart must register the Chart.js
+  components it uses (BarElement, CategoryScale, LinearScale, Tooltip, Legend) — tree-shaken build.
+- `log/YearSelector.jsx` — pill buttons for years present in DB ∪ current year; horizontal scroll.
+- `log/FlightTable.jsx` + `log/FlightRow.jsx` — 13 columns + actions (Section 10.3); responsive
+  collapse on mobile; pinned TOTALS row (Section 10.4). Use `minutesToHHMM`; zero → "—".
+- `log/MonthlyChart.jsx` — single O(n) `useMemo` bucket pass (Section 10.6); hours + landings bars.
+- `log/FlightForm.jsx` — add/edit modal; aircraft/airport searchable dropdowns; time→duration
+  auto-calc (`timesToMinutes`); auto-populate SEP/UL from aircraftType; validation (Section 10.5).
+  `isUPF` only enabled when `dualMinutes>0`. Uses `useFlightLog(year)` add/update/delete +
+  `useSettings`-style aircraft/airport reads — but useSettings is Phase 6; for Phase 5 read
+  aircraft/airports directly via `getAllAircraft`/`getAllAirports` (a small local hook is fine).
+- `log/LogTab.jsx` — replace placeholder; owns selected-year state; lays out selector + table +
+  chart (side-by-side on desktop, stacked on mobile) + the FlightForm modal.
+
+## Original Phase-4 (Overview) notes (now done)
 
 - `overview/ComplianceTable.jsx` — props `{ title, legalBasis, rows, status, licenseColor }`;
   one row per requirement with 24m value / min / 18m value / green ✓ or red ✗ from `row.pass`

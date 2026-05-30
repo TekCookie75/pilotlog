@@ -32,6 +32,13 @@ export function minutesToDecimal(minutes) {
   return Math.round(minutes / 60 * 100) / 100;
 }
 
+// 1.15 (decimal hours) -> "1:09"
+// compliance.js sums integer minutes then divides by 60, so multiplying back and
+// rounding recovers the exact minute count for h:mm display (Section 9.4).
+export function decimalHoursToHHMM(hours) {
+  return minutesToHHMM(Math.round(hours * 60));
+}
+
 // ── Inline validation (Section 9, "tests as comments") ───────────────────────
 // timesToMinutes('09:15', '10:24') === 69
 // timesToMinutes('23:30', '00:15') === 45      // crosses midnight
