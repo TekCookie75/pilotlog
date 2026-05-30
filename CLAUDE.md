@@ -14,7 +14,7 @@
 | 4 | Overview Tab | ✅ complete & verified |
 | 5 | Log Tab | ✅ complete & verified |
 | 6 | Settings Tab | ✅ complete & verified |
-| 7 | PWA | ⬜ |
+| 7 | PWA | ✅ complete & verified |
 | 8 | GitHub Pages Deployment | ⬜ |
 | 9 | Mode System: Data Transfer & Settings wiring | ⬜ |
 
@@ -173,7 +173,32 @@ One commit per phase: `phase(N): <what was built and verified>`.
   only cover pouchdb-free components (EntityForm, Overview/Log presentational pieces). Data paths
   are verified separately against a temp PouchDB. Don't try to SSR a component that imports a hook.
 
-## What Phase 7 (PWA) needs
+## Files built in Phase 7
+
+- `vite.config.js` — added `VitePWA` (autoUpdate, manifest, workbox, `devOptions.enabled:false`).
+- `public/icons/icon-192.png` + `icon-512.png` — generated from an inline airplane SVG via
+  ImageMagick (`magick`), navy `#0F1923` rounded square + blue `#3B82F6` plane. Placeholder; swap
+  for a designed icon anytime.
+- Verified: build emits `sw.js`/`workbox-*.js`/`manifest.webmanifest`/`registerSW.js` (9 precache
+  entries); manifest has `/pilotlog/` start_url+scope and both icons; index.html auto-injected the
+  manifest link + registerSW; SW precaches the shell; `npm run preview` serves every PWA asset at
+  `/pilotlog/` (200); dev server still boots clean (SW disabled in dev).
+- **Manual steps remaining** (need a real device/browser, per plan): Add-to-Home-Screen on iPhone;
+  true no-network SW offline reload (Section 22.7). App-level offline (Local mode / PouchDB) already
+  works without any server.
+
+## What Phase 8 (GitHub Pages deploy) needs
+
+- `.github/workflows/deploy.yml` exactly per Section 20.2 (`permissions: {}` at workflow level,
+  job `contents: write`, build, `peaceiris/actions-gh-pages@v4`, no `force_orphan`).
+- `.gitignore` already matches Section 19.1; `docker/.env.example` already exists.
+- `vite.config.js` already sets `base:'/pilotlog/'` for build. CORS in `local.ini` still has the
+  `YOUR_GITHUB_USERNAME` placeholder — that's a user step (real username), document it.
+- NOTE: this VM has no GitHub remote and the repo is local-only. Phase 8 = create the workflow file
+  + final pre-push audit (Section 22.11). The actual `git push` / Pages enablement is the user's
+  step (needs their GitHub account). Don't invent a remote.
+
+## Original Phase-7 (PWA) notes (now done)
 
 - Add `VitePWA` to `vite.config.js` exactly per Section 14 (registerType autoUpdate, manifest,
   workbox globPatterns + navigateFallback, `devOptions: { enabled: false }`). The dynamic `base`
