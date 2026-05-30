@@ -21,9 +21,16 @@ export function ModeProvider({ children }) {
     }
   }
 
+  // Restart sync with the current CouchDB URL (used by ConnectionSettings → Reconnect).
+  // startSync reads the URL fresh from localStorage and reuses setSyncState as the
+  // status callback so the SyncStatus indicator stays live.
+  function reconnect() {
+    if (mode === MODES.SYNC) startSync(setSyncState);
+  }
+
   // syncState exposed via context so SyncStatus needs no prop drilling.
   return (
-    <ModeContext.Provider value={{ mode, selectMode, MODES, syncState }}>
+    <ModeContext.Provider value={{ mode, selectMode, reconnect, MODES, syncState }}>
       {children}
     </ModeContext.Provider>
   );

@@ -16,9 +16,23 @@
 | 6 | Settings Tab | ✅ complete & verified |
 | 7 | PWA | ✅ complete & verified |
 | 8 | GitHub Pages Deployment | ✅ config complete & verified (push is a user step) |
-| 9 | Mode System: Data Transfer & Settings wiring | ⬜ |
+| 9 | Mode System: Data Transfer & Settings wiring | ✅ complete & verified |
 
-One commit per phase: `phase(N): <what was built and verified>`.
+**All 9 phases implemented.** One commit per phase: `phase(N): <what was built and verified>`.
+
+## Remaining MANUAL steps (need a real device/browser/GitHub account — not doable in this VM)
+
+- **Interactive UI walkthrough** (plan Sections 22.4–22.6): SetupScreen → pick mode; Sync→login;
+  Local→bypass; tab switching; add/edit/delete a flight; CRUD aircraft/airports; mode switch.
+  Reset between runs: `localStorage.clear(); location.reload()`.
+- **Live sync** (verify items 47–48): local→sync replication to CouchDB; Test/Reconnect/Sign Out.
+- **PWA on device**: Add-to-Home-Screen on iPhone; true no-network SW offline reload (Section 22.7,
+  via `npm run preview`).
+- **Deploy**: create GitHub repo `pilotlog`, `git push origin main`, set Pages → `gh-pages` branch,
+  replace `YOUR_GITHUB_USERNAME` in `docker/couchdb-config/local.ini` `[cors] origins`.
+- **Automatable** verification of compliance/time/schema/queries/seed/migrate/log-flow/CRUD/
+  data-transfer was all done via throwaway node scripts + `renderToStaticMarkup` (see per-phase notes);
+  nothing committed (Section 18: no test tooling).
 
 ## Dev environment (this Fedora VM)
 
@@ -200,7 +214,20 @@ One commit per phase: `phase(N): <what was built and verified>`.
   username (note: that file is mounted read-only + owned by uid 5984 on this VM — `sudo` to edit),
   then Add-to-Home-Screen on iPhone. There is no git remote configured here by design.
 
-## What Phase 9 (Mode System: data transfer + settings wiring) needs
+## Files built in Phase 9
+
+- `utils/data-transfer.js` (export/import, verbatim Section 21.7).
+- `settings/DataManagement.jsx` (Section 21.8), `settings/ConnectionSettings.jsx` (Section 11.4,
+  reuses origin-derivation for `_session`), `settings/ModeSwitchCard.jsx` (Section 21.10).
+- `SettingsTab` now renders `{mode===SYNC ? <ConnectionSettings/> : <DataManagement/>}` + `<ModeSwitchCard/>`.
+- `ModeContext` gained `reconnect()` (restarts `startSync(setSyncState)` so the Reconnect button
+  keeps the SyncStatus indicator live without prop drilling).
+- Verified: 9 data-transfer checks incl. export `_design`/`_local` exclusion, fresh import, **no-409
+  re-import (S-4)**, type/internal-doc filtering, and rejection of bad version/missing-docs/oversized/
+  invalid-JSON (covers verify items 49–50). Items 47–48 (live replication, sign-out) are manual.
+- Phase-9 UI components import PouchDB transitively → can't SSR; build-compile validates their JSX.
+
+## (historical) Phase 9 needs
 
 - `utils/data-transfer.js` — `exportDatabase(db)` (downloads JSON, excludes `_design`/`_local`) and
   `importDatabase(db, file)` (50 MB guard, version check, type allowlist, strip `_rev`, batch-fetch
