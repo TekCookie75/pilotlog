@@ -29,3 +29,6 @@ certs/
 .idea/
 *.swp
 *.swo
+
+# Local Claude Code settings (device-local)
+.claude/settings.local.json
