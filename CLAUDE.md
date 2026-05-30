@@ -26,7 +26,7 @@
 |--------|-------|--------|
 | 1 | Pilot documents · crew multi-select · passengers | ✅ complete & verified (`c7511c9`) |
 | 2 | Flight practice indicator + configurable thresholds | ✅ complete & verified (`c40afff`) |
-| 3 | Aircraft proficiency dashboard | ✅ complete & verified (`<hash-c3>`) |
+| 3 | Aircraft proficiency dashboard | ✅ complete & verified (`c6e79a0`) |
 
 **Extension 4 complete** — all 3 commits done & verified.
 
