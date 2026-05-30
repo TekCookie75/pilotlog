@@ -46,6 +46,31 @@ export async function getAllLicenses() {
   return result.docs;
 }
 
+// ── Uniqueness guards ─────────────────────────────────────────────────────────
+// Aircraft registration and airport ICAO must each be unique. PouchDB/CouchDB have
+// no native unique secondary index, so uniqueness is enforced at the app layer by
+// scanning the (small, personal-logbook-sized) reference list. Comparison is trimmed
+// and case-insensitive. `excludeId` lets an edit keep its own value without colliding
+// with itself.
+//
+// NOTE: this cannot guarantee global uniqueness across devices — two devices editing
+// offline could each create the same registration and only collide on sync (CouchDB
+// keeps both as separate docs). It reliably prevents the common same-device case.
+
+export async function assertUniqueAircraftRegistration(registration, excludeId = null) {
+  const key = String(registration ?? '').trim().toUpperCase();
+  const clash = (await getAllAircraft())
+    .find(a => a._id !== excludeId && String(a.registration ?? '').trim().toUpperCase() === key);
+  if (clash) throw new Error(`Registration "${clash.registration}" is already in use.`);
+}
+
+export async function assertUniqueAirportIcao(icao, excludeId = null) {
+  const key = String(icao ?? '').trim().toUpperCase();
+  const clash = (await getAllAirports())
+    .find(a => a._id !== excludeId && String(a.icao ?? '').trim().toUpperCase() === key);
+  if (clash) throw new Error(`ICAO "${clash.icao}" is already in use.`);
+}
+
 // ── Write ──────────────────────────────────────────────────────────────────--
 
 export async function upsertDocument(doc) {

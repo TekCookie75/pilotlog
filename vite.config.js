@@ -4,11 +4,17 @@ import { VitePWA } from 'vite-plugin-pwa'
 import fs from 'fs'
 
 // Base path differs between local development and the GitHub Pages production build.
-// - dev:   base '/'          -> http://localhost:5173/
-// - build: base '/pilotlog/' -> https://user.github.io/pilotlog/
-// The command argument ('serve' | 'build') is injected by Vite automatically.
-export default defineConfig(({ command }) => {
-  const isDev = command === 'serve'
+// - dev:     base '/'          -> http://localhost:5173/
+// - build:   base '/pilotlog/' -> https://user.github.io/pilotlog/
+// - preview: base '/pilotlog/' -> serves the built dist (which was built with /pilotlog/)
+//
+// IMPORTANT: `command` is 'serve' for BOTH `vite` (dev) AND `vite preview`. Using
+// `command === 'serve'` alone made preview use base '/', but dist is built with
+// '/pilotlog/', so every /pilotlog/asset request missed -> SPA fallback served
+// index.html (text/html MIME) and registerSW.js 404'd. Distinguish real dev from
+// preview via Vite 5's `isPreview` so preview matches the built base.
+export default defineConfig(({ command, isPreview }) => {
+  const isDev = command === 'serve' && !isPreview
   const base  = isDev ? '/' : '/pilotlog/'
 
   // Optional: local HTTPS for mobile PWA testing (see Section 22.8).
@@ -25,6 +31,16 @@ export default defineConfig(({ command }) => {
 
   return {
     base,
+    resolve: {
+      alias: {
+        // PouchDB's browser build imports Node's `events` module (e.g.
+        // `class Changes extends EE`). Vite would otherwise externalise it to an
+        // empty module and the class-extends throws at import time. Point it at the
+        // `events` browser polyfill package. Aliased to the package file (not the bare
+        // name) to avoid a self-referential alias loop.
+        events: 'events/events.js',
+      },
+    },
     server: {
       host:  true,        // bind to 0.0.0.0 -> reachable from iPhone/iPad on LAN
       https: httpsConfig, // HTTPS when certs present, HTTP otherwise

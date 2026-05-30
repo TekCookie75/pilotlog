@@ -16,14 +16,26 @@ export default function EntityForm({ title, fields, initial, onSubmit, onClose }
     return v;
   });
   const set = (name, value) => setValues((p) => ({ ...p, [name]: value }));
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     // Required-field guard.
     for (const f of fields) {
       if (f.required && !String(values[f.name]).trim()) return;
     }
-    onSubmit(values);
+    setError(null);
+    setBusy(true);
+    try {
+      // onSubmit may reject (e.g. duplicate registration / ICAO) — keep the modal
+      // open and show the message instead of closing on a failed write.
+      await onSubmit(values);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   const inputCls = 'bg-[#0F1923] border border-[#2A3F52] rounded-lg px-3 py-2 text-white ' +
@@ -69,11 +81,15 @@ export default function EntityForm({ title, fields, initial, onSubmit, onClose }
           ))}
         </div>
 
+        {error && (
+          <p className="mt-3 text-sm font-mono text-[#EF4444]" role="alert">✗ {error}</p>
+        )}
+
         <div className="flex gap-3 mt-5">
-          <button type="submit"
-                  className="flex-1 px-4 py-2.5 bg-[#3B82F6] hover:bg-blue-500 text-white
-                             rounded-lg text-sm font-medium transition-colors">
-            {initial ? 'Save changes' : 'Add'}
+          <button type="submit" disabled={busy}
+                  className="flex-1 px-4 py-2.5 bg-[#3B82F6] hover:bg-blue-500 disabled:opacity-50
+                             text-white rounded-lg text-sm font-medium transition-colors">
+            {busy ? 'Saving…' : (initial ? 'Save changes' : 'Add')}
           </button>
           <button type="button" onClick={onClose}
                   className="px-4 py-2.5 bg-[#2A3F52] hover:bg-[#344f66] text-white

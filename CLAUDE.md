@@ -46,6 +46,55 @@
   clicking is the manual browser step (plan Sections 22.4–22.6); no headless browser is set up
   because Section 18 forbids adding test tooling.
 
+## Runtime fixes (branch `error-fixes`)
+
+**White page + `Uncaught ReferenceError: global is not defined`** (PouchDB in the browser with Vite).
+Two independent causes, both fixed:
+1. **`global`** — PouchDB's `immediate` dep uses bare `global` (`global.MutationObserver`,
+   `global.document`). Fix: `index.html` runs `window.global = window.global || window` in a classic
+   `<script>` before the deferred module entry — covers `vite dev` (optimized-dep chunks) and the
+   built/preview bundle alike. (Chosen over `define:{global:'globalThis'}` because the reference
+   lives inside a pre-bundled dep chunk, which `define` doesn't reliably reach.)
+2. **`events`** — PouchDB's browser build does `import EE from 'events'` and `class Changes extends EE`
+   at module-init; Vite externalised `events` to an empty object → `class extends {}` throws. Fix:
+   added the **`events`** npm polyfill (`^3.3.0`, the one new dep) + `resolve.alias { events:
+   'events/events.js' }` in `vite.config.js` so it's bundled, not externalised. Aliased to the file
+   (not bare `events`) to avoid a self-referential alias loop.
+
+Verified by executing the real browser-resolved app bundle (esbuild `--platform=browser
+--alias:events=events/events.js`) inside **jsdom + fake-indexeddb** (transient `--no-save` tools, not
+committed): bundle imports with no ReferenceError, `initDatabase()` runs on IndexedDB, and the
+SetupScreen mounts ("How would you like to use the app?" + both mode cards) with zero runtime errors.
+Build shows **no more "externalized" warnings**.
+
+**Duplicate aircraft registration / airport ICAO allowed.** Nothing validated uniqueness, so
+multiple aircraft with the same registration (or airports with the same ICAO) could be created.
+Fix:
+- `queries.js`: `assertUniqueAircraftRegistration(reg, excludeId)` + `assertUniqueAirportIcao(icao,
+  excludeId)` — scan the reference list, trimmed + case-insensitive compare, `excludeId` self-excludes
+  on edit, throw a clear message on clash. (App-level: PouchDB has no unique index; cross-device
+  offline collisions can still only be caught on sync.)
+- `useSettings.js`: `upsertAircraft`/`upsertAirport` are now async — normalise the key (trim reg;
+  trim+UPPERCASE ICAO, which also fixes the edit path previously bypassing `createAirport`'s
+  uppercasing), run the guard, then upsert.
+- `EntityForm.jsx`: `await onSubmit` in try/catch, show the thrown message inline, disable submit
+  while busy (previously errors were swallowed and the modal closed regardless).
+- Verified with 10 temp-PouchDB checks (exact/case-insensitive/whitespace dup rejection, unique
+  allowed, ICAO same, edit self-exclusion, edit-into-other-clash rejected).
+
+**`npm run preview` served assets as `text/html` (NS_ERROR_CORRUPTED_CONTENT) + `registerSW.js`
+404.** `vite preview` invokes the config callback with `command === 'serve'` — the **same as dev** —
+so `isDev = command === 'serve'` set `base = '/'` for preview, but `dist/` is built with
+`base = '/pilotlog/'`. Every `/pilotlog/asset` request missed and fell back to `index.html`
+(`text/html`), and `registerSW.js` 404'd. Dev was unaffected (dist not involved). Fix: distinguish
+preview from dev with Vite 5's `isPreview` flag — `isDev = command === 'serve' && !isPreview` — so
+preview/build both use `/pilotlog/`. Verified: config returns base `/`(dev) / `/pilotlog/`(preview &
+build); live `vite preview` now prints `…/pilotlog/` and serves JS→`text/javascript`,
+CSS→`text/css`, `registerSW.js`→`200`, `/pilotlog/`→`text/html`.
+(Test-harness note: do NOT `pkill -f vite` in a Bash command whose own script text contains "vite" —
+pkill matches the running script's argv and SIGKILLs itself, surfacing as "exit 1, no output". Kill
+spawned servers by PID instead.)
+
 ## Deviations from the plan (with reasons)
 
 1. **Mode constants location.** Section 21.1 shows `MODES`/`getStoredMode`/`persistMode` at the

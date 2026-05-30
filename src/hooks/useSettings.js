@@ -8,6 +8,7 @@ import { localDB } from '../db/pouchdb.js';
 import {
   getAllAircraft, getAllAirports, getAllLicenses,
   upsertDocument, deleteDocument,
+  assertUniqueAircraftRegistration, assertUniqueAirportIcao,
 } from '../db/queries.js';
 import { createAircraft, createAirport } from '../db/schema.js';
 
@@ -39,11 +40,21 @@ export function useSettings() {
 
   // upsert helpers accept either a fields object (new — no _id) or an existing doc
   // (edit — has _id/_rev). New docs go through the factory for validation/defaults.
-  const upsertAircraft = useCallback(
-    (input) => upsertDocument(input._id ? input : createAircraft(input)), []);
+  // Each normalises the unique key and rejects duplicates (throws — the form shows it).
+  const upsertAircraft = useCallback(async (input) => {
+    const registration = String(input.registration ?? '').trim();
+    await assertUniqueAircraftRegistration(registration, input._id ?? null);
+    const normalized = { ...input, registration };
+    return upsertDocument(input._id ? normalized : createAircraft(normalized));
+  }, []);
   const deleteAircraft = useCallback((doc) => deleteDocument(doc), []);
-  const upsertAirport  = useCallback(
-    (input) => upsertDocument(input._id ? input : createAirport(input)), []);
+  const upsertAirport  = useCallback(async (input) => {
+    // Uppercase here so the edit path matches createAirport's normalisation.
+    const icao = String(input.icao ?? '').trim().toUpperCase();
+    await assertUniqueAirportIcao(icao, input._id ?? null);
+    const normalized = { ...input, icao };
+    return upsertDocument(input._id ? normalized : createAirport(normalized));
+  }, []);
   const deleteAirport  = useCallback((doc) => deleteDocument(doc), []);
   const upsertLicense  = useCallback((doc) => upsertDocument(doc), []); // notes-only edits
 
