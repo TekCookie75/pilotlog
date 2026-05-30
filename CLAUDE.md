@@ -10,7 +10,7 @@
 |-------|-------|--------|
 | 1 | Foundation + Mode Gate | ✅ complete & verified |
 | 2 | Core Logic (schema, time, compliance, queries, hooks) | ✅ complete & verified |
-| 3 | UI Shell (AppShell + TabBar) | ⬜ |
+| 3 | UI Shell (AppShell + TabBar) | ✅ complete & verified |
 | 4 | Overview Tab | ⬜ |
 | 5 | Log Tab | ⬜ |
 | 6 | Settings Tab | ⬜ |
@@ -114,16 +114,32 @@ One commit per phase: `phase(N): <what was built and verified>`.
 - `src/hooks/useFlightLog.js`, `src/hooks/useCompliance.js` (live `changes` listeners).
 - Modified `src/main.jsx` to run `initDatabase()` before render.
 
-## What Phase 3 needs
+## Files built in Phase 3
 
-- `src/components/layout/AppShell.jsx` — replace the minimal Phase-1 placeholder with the
-  responsive shell: header (brand + `<SyncStatus />`), tab content area, and `TabBar`.
-  Wrap each tab in its own `<ErrorBoundary key=...>` (Section 4.9 — class component).
-- `src/components/layout/TabBar.jsx` — Overview / Log / Settings. Fixed bottom on mobile,
-  left vertical nav on desktop (≥1024px). Active-tab state lives in AppShell.
-- `src/components/layout/ErrorBoundary.jsx` — class component per Section 4.9.
-- Tab components don't exist yet (Phases 4–6); for Phase 3, AppShell can route to lightweight
-  placeholders OR import the real tab files as they get built. Keep the gate in App.jsx intact.
+- `src/components/layout/ErrorBoundary.jsx` (class component, verbatim Section 4.9).
+- `src/components/layout/TabBar.jsx` — fixed bottom on mobile, left sidebar on `lg:` (≥1024px),
+  lucide icons (`LayoutDashboard`/`BookOpen`/`Settings`), `aria-current`/`aria-label`. Exports
+  `TABS`. Active-tab state lives in AppShell (`useState`, default `'overview'`).
+- `src/components/layout/AppShell.jsx` — replaced the Phase-1 placeholder: TabBar + header
+  (`SyncStatus`) + `<main>` routing each tab through its own `<ErrorBoundary key=...>`.
+- **Minimal placeholders** (to be expanded in their phases): `overview/OverviewTab.jsx`,
+  `log/LogTab.jsx`, `settings/SettingsTab.jsx`.
+
+## What Phase 4 (Overview) needs
+
+- `overview/ComplianceTable.jsx` — props `{ title, legalBasis, rows, status, licenseColor }`;
+  one row per requirement with 24m value / min / 18m value / green ✓ or red ✗ from `row.pass`
+  (Section 9.2). `rows` come straight from `useCompliance().lapl.rows` / `.spl.rows`.
+- `overview/TrafficLight.jsx` — props `{ status: 'VALID'|'WARNING'|'INVALID', label }` →
+  green / amber ("Expiring within 6 months") / red badge (Section 9.3).
+- `overview/AnnualSummary.jsx` — table over `useCompliance().annualSummary` (oldest→current year,
+  already derived in the hook). Current-year row highlighted blue + `★ YTD`. Hours as `h:mm`
+  via `minutesToHHMM`? NOTE: the hook returns hours as decimals (e.g. `totalHours`), but the
+  UI wants `h:mm`. Convert decimals → minutes → `minutesToHHMM`, or add a decimal→h:mm helper.
+  Watch this — `compliance.js` returns **decimal hours**, `time.js` formats **minutes**.
+- `overview/Extrapolation.jsx` — card from `useCompliance().extrapolation`.
+- `overview/OverviewTab.jsx` — replace placeholder; call `useCompliance()`, handle `loading`,
+  render the four pieces. Colours: literal hex tokens to match the plan.
 
 ## Original Phase-2 notes (now done)
 
