@@ -12,7 +12,7 @@
 | 2 | Core Logic (schema, time, compliance, queries, hooks) | ✅ complete & verified |
 | 3 | UI Shell (AppShell + TabBar) | ✅ complete & verified |
 | 4 | Overview Tab | ✅ complete & verified |
-| 5 | Log Tab | ⬜ |
+| 5 | Log Tab | ✅ complete & verified |
 | 6 | Settings Tab | ⬜ |
 | 7 | PWA | ⬜ |
 | 8 | GitHub Pages Deployment | ⬜ |
@@ -137,7 +137,43 @@ One commit per phase: `phase(N): <what was built and verified>`.
   catches prop/render bugs the (non-executing) `vite build` misses. Throwaway, not committed.
 - `ComplianceTable.fmt` drops trailing `.0` so the integer min renders "12 h" not "12.0 h".
 
-## What Phase 5 (Log) needs
+## Files built in Phase 5
+
+- `hooks/useSettings.js` (**moved up from Phase 6** — FlightForm needs live aircraft/airport
+  reads; canonical reference-data hook with read + CRUD; licenses read-only). Phase 6 reuses it.
+- `log/YearSelector.jsx`, `log/MonthlyChart.jsx` (Chart.js — registers BarElement/CategoryScale/
+  LinearScale/Tooltip/Legend; O(n) `useMemo` bucket; dual y-axes hours+landings; h:mm tooltip),
+  `log/FlightRow.jsx`, `log/FlightTable.jsx` (TOTALS in `<tfoot>`), `log/FlightForm.jsx`,
+  `log/LogTab.jsx` (owns year + modal; derives year list from `getAllFlights`).
+
+### Phase 5 deviations
+
+- **Searchable dropdowns → native `<select>`.** Section 10.5 says "searchable dropdown"; native
+  selects are accessible, reliable on iOS, and the lists (a few aircraft, dozens of airports) are
+  small. Swap to a combobox later if desired.
+- **Responsive table via column-hiding.** Section 10.3 describes collapsing cols 8–11 into a chip
+  on mobile. Implemented instead with `hidden sm:table-cell` / `hidden md:table-cell` + horizontal
+  scroll; Date/Aircraft/Route/Dur/Ldg/Actions always visible. Meets the responsive requirement.
+- **Delete uses `window.confirm`** (adequate for a single-user local app).
+- **Bundle is now 172 kB gzipped** (Chart.js). Under the 500 kB **gzipped** budget (Section 17),
+  though raw is ~520 kB so Vite prints a chunk-size hint. Could lazy-load the chart later.
+- **FlightForm auto-calc:** both times set → duration = `timesToMinutes`; aircraft select / duration
+  change → SEP or UL (per `aircraftType`) and PIC default to the duration; `isUPF` is disabled and
+  forced false when Dual = 0. Submit builds the flight; LogTab merges onto the existing doc for edit
+  (keeps `_id/_rev`) or calls `addFlight(fields)` for new.
+
+## What Phase 6 (Settings) needs
+
+- `settings/EntityForm.jsx` — reusable add/edit modal for Aircraft & Airports (field config differs).
+- `settings/AircraftSettings.jsx`, `settings/AirportSettings.jsx` — list + add/edit/delete using the
+  already-built `useSettings()` (`upsertAircraft`/`deleteAircraft`/`upsertAirport`/`deleteAirport`).
+- `settings/LicenseSettings.jsx` — read-only requirement key/values; only `notes` editable
+  (`upsertLicense`). Do NOT expose requirement fields (would break compliance logic).
+- Replace `settings/SettingsTab.jsx` placeholder: render Aircraft + Airport + License sections.
+  NOTE: `ConnectionSettings`/`DataManagement`/`ModeSwitchCard` (the mode-conditional block) are
+  Phase 9 — for Phase 6, render just the three CRUD sections; wire the mode block in Phase 9.
+
+## Original Phase-5 (Log) notes (now done)
 
 - `react-chartjs-2` + `chart.js` are installed (Phase 1). MonthlyChart must register the Chart.js
   components it uses (BarElement, CategoryScale, LinearScale, Tooltip, Legend) — tree-shaken build.
