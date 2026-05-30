@@ -24,7 +24,7 @@
 
 | Commit | Title | Status |
 |--------|-------|--------|
-| 1 | Pilot documents · crew multi-select · passengers | ✅ complete & verified (`48e1d7e`) |
+| 1 | Pilot documents · crew multi-select · passengers | ✅ complete & verified (`c7511c9`) |
 | 2 | Flight practice indicator + configurable thresholds | ⬜ not started |
 | 3 | Aircraft proficiency dashboard | ⬜ not started |
 
