@@ -1,7 +1,7 @@
 // src/components/settings/SettingsTab.jsx
-// Settings tab (Sections 11, 21.9). Aircraft / Airport / License management, plus a
-// mode-specific data panel (Connection for Sync, Data Management for Local) and the
-// mode switcher.
+// Settings tab (Sections 11, 21.9). Aircraft / Airport / License management, the
+// Connection card (Sync mode only), the Data Management export/import card (BOTH modes
+// — JSON backup/restore of the local DB works regardless of sync), and the mode switcher.
 import { useMode } from '../../mode/ModeContext.jsx';
 import AircraftSettings from './AircraftSettings.jsx';
 import PilotSettings from './PilotSettings.jsx';
@@ -21,8 +21,9 @@ export default function SettingsTab() {
       <AirportSettings />
       <LicenseSettings />
 
-      {/* Conditionally render the correct data panel for the active mode. */}
-      {mode === MODES.SYNC ? <ConnectionSettings /> : <DataManagement />}
+      {/* Connection is Sync-only; Data Management (export/import) is available in BOTH modes. */}
+      {mode === MODES.SYNC && <ConnectionSettings />}
+      <DataManagement />
 
       <ModeSwitchCard />
     </div>
