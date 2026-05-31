@@ -14,7 +14,17 @@ ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 # Load password from docker/.env
 source <(grep -v '^#' "${ROOT_DIR}/docker/.env" | sed 's/^/export /')
 
-BASE="http://${COUCHDB_USER:-pilot}:${COUCHDB_PASSWORD}@localhost:5984"
+# F-09: keep credentials out of argv / the process list. Basic-auth creds go in a curl
+# config file and the login body in a data file — both mode 600, removed on exit — instead
+# of being interpolated into the request URL or a -d argument.
+CURL_CFG="$(mktemp)"; SESS_BODY="$(mktemp)"
+chmod 600 "$CURL_CFG" "$SESS_BODY"
+trap 'rm -f "$CURL_CFG" "$SESS_BODY"' EXIT
+printf 'user = "%s:%s"\n' "${COUCHDB_USER:-pilot}" "${COUCHDB_PASSWORD}" > "$CURL_CFG"
+printf '{"name":"%s","password":"%s"}\n' "${COUCHDB_USER:-pilot}" "${COUCHDB_PASSWORD}" > "$SESS_BODY"
+
+BASE="http://localhost:5984"
+AUTH=(--config "$CURL_CFG")   # basic-auth, read from the protected config file
 PASS=0
 FAIL=0
 
@@ -41,30 +51,30 @@ echo "  PilotLog — CouchDB Smoke Tests"
 echo "═══════════════════════════════════════"
 
 check "CouchDB is running" '"couchdb":"Welcome"' \
-  curl -sf "${BASE}/"
+  curl -sf "${AUTH[@]}" "${BASE}/"
 
 check "pilotlog database exists" '"db_name":"pilotlog"' \
-  curl -sf "${BASE}/pilotlog"
+  curl -sf "${AUTH[@]}" "${BASE}/pilotlog"
 
 check "CORS enabled" "access-control-allow-origin" \
-  curl -sf -I -H "Origin: http://localhost:5173" "${BASE}/pilotlog"
+  curl -sf "${AUTH[@]}" -I -H "Origin: http://localhost:5173" "${BASE}/pilotlog"
 
 check "Session endpoint reachable" '"ok":true' \
   curl -sf -X POST "${BASE}/_session" \
     -H "Content-Type: application/json" \
-    -d "{\"name\":\"${COUCHDB_USER:-pilot}\",\"password\":\"${COUCHDB_PASSWORD}\"}"
+    -d @"$SESS_BODY"
 
 check "Write a test document" '"ok":true' \
-  curl -sf -X PUT "${BASE}/pilotlog/smoke_test_doc" \
+  curl -sf "${AUTH[@]}" -X PUT "${BASE}/pilotlog/smoke_test_doc" \
     -H "Content-Type: application/json" \
     -d "{\"type\":\"smoke_test\",\"ts\":\"$(date -Iseconds)\"}"
 
 check "Read back the test document" '"type":"smoke_test"' \
-  curl -sf "${BASE}/pilotlog/smoke_test_doc"
+  curl -sf "${AUTH[@]}" "${BASE}/pilotlog/smoke_test_doc"
 
-REV="$(curl -sf "${BASE}/pilotlog/smoke_test_doc" | python3 -c 'import sys,json; print(json.load(sys.stdin)["_rev"])')"
+REV="$(curl -sf "${AUTH[@]}" "${BASE}/pilotlog/smoke_test_doc" | python3 -c 'import sys,json; print(json.load(sys.stdin)["_rev"])')"
 check "Delete the test document" '"ok":true' \
-  curl -sf -X DELETE "${BASE}/pilotlog/smoke_test_doc?rev=${REV}"
+  curl -sf "${AUTH[@]}" -X DELETE "${BASE}/pilotlog/smoke_test_doc?rev=${REV}"
 
 echo ""
 echo "───────────────────────────────────────"
