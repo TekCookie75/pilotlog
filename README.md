@@ -93,7 +93,9 @@ This repo ships a ready compose stack in `docker/` (`docker-compose.yml` +
 ```bash
 cd docker
 cp .env.example .env
-#   edit .env: set COUCHDB_PASSWORD (COUCHDB_USER defaults to "pilot")
+#   edit .env: set a strong COUCHDB_PASSWORD + a distinct COUCHDB_APP_PASSWORD, and
+#   COUCHDB_PUBLISH_IP (default 127.0.0.1 = loopback-only; set a LAN/Tailscale IP for
+#   multi-device sync). See docker/.env.example for details.
 
 docker compose up -d                 # start CouchDB (data persists in docker/data/)
 docker compose logs -f couchdb       # watch logs
@@ -192,10 +194,14 @@ or consult the Proxmox "Docker in LXC" notes.
 
 ### After CouchDB is running (both options)
 
-1. **Create the database** (one-time) — replace `USER:PASSWORD` and host as appropriate:
+1. **Create the database + a non-admin app user** (one-time, recommended). For the Docker
+   option run the setup script — it creates the `pilotlog` (and system) databases, a
+   dedicated **non-admin** user, and a `_security` doc restricting the DB to that user so
+   the PWA never logs in as the server admin:
    ```bash
-   curl -X PUT http://USER:PASSWORD@<couchdb-host>:5984/pilotlog
+   bash scripts/couchdb-setup.sh
    ```
+   (For a non-Docker server, see the manual equivalent in `docker/README.md`.)
 2. **CORS** — the `[cors] origins` list must include every origin you open the app from: your dev
    server (`http://localhost:5173`, `:4173` for preview) and, once deployed,
    `https://YOUR_GITHUB_USERNAME.github.io`. Restart CouchDB after changing it
@@ -204,7 +210,8 @@ or consult the Proxmox "Docker in LXC" notes.
 4. **Connect the app:** run/open PilotLog, choose **Sync Mode**, and on the login screen enter:
    - **CouchDB URL:** `http://<couchdb-host>:5984/pilotlog` (e.g. `http://localhost:5984/pilotlog`
      for Docker on the same machine, or `http://192.168.x.y:5984/pilotlog` for the Proxmox CT)
-   - **Username / Password:** your CouchDB admin credentials
+   - **Username / Password:** your **application** user (`COUCHDB_APP_USER`, default
+     `pilotlog-app`) — not the server admin
 
    Safari offers to save the credentials to iCloud Keychain — they're never stored by the app. The
    URL is captured once and then shown read-only; to change it later, **Sign Out** (Settings →

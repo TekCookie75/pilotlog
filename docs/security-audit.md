@@ -1,8 +1,30 @@
 # PilotLog — Security Audit & Remediation Plan
 
 > Branch: `security-audit` · Scope: full repository (frontend app, CouchDB/Docker config, CI).
-> Status: **report only — no code changed.** Each finding includes a proposed secure fix; nothing
-> here is implemented yet.
+> Status: **findings remediated on this branch** (see *Remediation status* below). The detailed
+> findings keep their original wording for reference.
+
+## Remediation status
+
+| ID | Title | Status | How it was fixed |
+|----|-------|--------|------------------|
+| F-01 | App ran as CouchDB admin | ✅ Fixed | `scripts/couchdb-setup.sh` creates a non-admin app user; PWA logs in as it |
+| F-02 | Plaintext HTTP | ⚠️ Mitigated + documented | Cookie-hardening config + TLS reverse-proxy (Caddy) / Tailscale guidance in `docker/README.md`; `same_site=none` ready to enable. TLS provisioning is operator infra. |
+| F-03 | CouchDB on all interfaces | ✅ Fixed | Compose publishes to `127.0.0.1` by default (`COUCHDB_PUBLISH_IP`) |
+| F-04 | Long session / weak cookie | ✅ Fixed | `timeout` 7d→1d; `SameSite` guidance (None+Secure needed for cross-site) |
+| F-05 | Import lacked validation | ✅ Fixed | `validateImportedDoc()` + skip-invalid + overwrite reporting; prototype-pollution guards |
+| F-06 | Dev-dep CVEs | ⚠️ Mitigated | Dev server bound to localhost by default; residual advisories are dev-only & need a Vite 6 major bump (tracked) |
+| F-07 | CI action on mutable tag | ✅ Fixed | All actions pinned to commit SHAs |
+| F-08 | No CSP | ✅ Fixed | CSP `<meta>` added (hashed inline script; `object-src 'none'` etc.) |
+| F-09 | Smoke-test creds in argv | ✅ Fixed | Creds moved to mode-600 curl config / data files |
+| F-10 | CORS dev origins in prod | ✅ Documented | local.ini comments + README: prod lists only the github.io origin |
+| F-11 | No DB `_security` | ✅ Fixed | `couchdb-setup.sh` writes `_security` restricting `pilotlog` to the app user |
+| F-12 | `window.global` shim | ℹ️ Acknowledged | Informational; CSP now constrains script execution regardless |
+
+**Residual / operator responsibilities:** provisioning TLS (F-02) and choosing the LAN/Tailscale
+exposure (F-03) are deployment decisions left to the operator; the code/config now defaults to the
+secure option and documents how to opt in. The Vite-6 major bump for the remaining dev-only
+advisories (F-06) is deferred as disproportionate to a dev-server-only risk.
 
 ## Methodology
 
