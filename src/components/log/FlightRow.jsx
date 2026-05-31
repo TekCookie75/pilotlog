@@ -35,7 +35,12 @@ export default function FlightRow({ flight: f, aircraftName, pilotMap, onEdit, o
       <td className="py-2 px-2 whitespace-nowrap font-mono text-right hidden sm:table-cell bg-[#F59E0B]/5">{dash(f.picMinutes)}</td>
       <td className="py-2 px-2 whitespace-nowrap font-mono text-right hidden sm:table-cell bg-[#F59E0B]/5">{dash(f.dualMinutes)}</td>
       <td className="py-2 px-2 text-center hidden sm:table-cell">{f.isUPF ? '✓' : ''}</td>
-      <td className="py-2 px-2 text-[#8A9BB0] text-xs max-w-[12rem] align-top whitespace-pre-line break-words hidden md:table-cell">{f.notes}</td>
+      {/* Notes: break ONLY where the user typed a newline — `whitespace-pre` keeps the
+          exact line breaks (no width-driven auto-wrap). Bounded + horizontally
+          scrollable so a long single line can't blow out the table width. */}
+      <td className="py-2 px-2 align-top hidden md:table-cell">
+        <div className="max-w-[20rem] overflow-x-auto whitespace-pre text-[#8A9BB0] text-xs">{f.notes}</div>
+      </td>
       <td className="py-2 px-2 text-[#E8EDF2] text-xs max-w-[12rem] truncate hidden sm:table-cell" title={crew}>{crew || '—'}</td>
       <td className="py-2 px-2 text-[#8A9BB0] text-xs max-w-[10rem] truncate hidden sm:table-cell" title={f.passengers}>{f.passengers || '—'}</td>
       <td className="py-2 px-2 whitespace-nowrap text-right">
