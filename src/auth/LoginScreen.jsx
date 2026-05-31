@@ -7,10 +7,12 @@
 import { useState } from 'react';
 import { useAuth } from './AuthContext.jsx';
 import { useMode } from '../mode/ModeContext.jsx';
+import { getCouchDbUrl, setCouchDbUrl } from '../db/pouchdb.js';
 
 export default function LoginScreen() {
   const { login } = useAuth();
   const { selectMode, MODES } = useMode();
+  const [url, setUrl]       = useState(getCouchDbUrl()); // the CouchDB server URL (host:port)
   const [error, setError]   = useState(null);
   const [busy, setBusy]     = useState(false);
 
@@ -18,7 +20,10 @@ export default function LoginScreen() {
     e.preventDefault();
     setError(null);
     setBusy(true);
-    // Read straight off the form — credentials never live in React state.
+    // Persist the server URL to the PWA store BEFORE authenticating — login() and sync
+    // both read it from there (localStorage). It is not a credential.
+    setCouchDbUrl(url.trim());
+    // Read credentials straight off the form — they never live in React state.
     const form = e.currentTarget;
     const name     = form.username.value;
     const password = form.password.value;
@@ -31,6 +36,9 @@ export default function LoginScreen() {
       setBusy(false);
     }
   }
+
+  const inputCls = 'bg-[#0F1923] border border-[#2A3F52] rounded-lg px-3 py-2.5 ' +
+    'text-white font-mono text-sm focus:outline-none focus:border-accent-amber transition-colors';
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center p-8">
@@ -46,6 +54,25 @@ export default function LoginScreen() {
         className="w-full max-w-sm panel-raised
                    rounded-xl p-6 flex flex-col gap-4"
       >
+        <label className="flex flex-col gap-1">
+          <span className="text-[#8A9BB0] text-xs uppercase tracking-wide">CouchDB URL</span>
+          <input
+            type="text"
+            name="couchdbUrl"
+            inputMode="url"
+            autoComplete="off"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            required
+            placeholder="http://macbook.local:5984/pilotlog"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            className={inputCls}
+          />
+          <span className="text-[#8A9BB0] text-[10px] font-mono">Server address incl. port and database path.</span>
+        </label>
+
         <label className="flex flex-col gap-1">
           <span className="text-[#8A9BB0] text-xs uppercase tracking-wide">Username</span>
           <input
