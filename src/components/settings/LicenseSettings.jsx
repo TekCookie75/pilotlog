@@ -114,6 +114,7 @@ function LicenseCard({ license, onSaveNotes, onSaveProficiency }) {
         )}
         <div className="flex items-center gap-3 mt-2">
           <button onClick={saveProf} disabled={!profDirty || !!profError}
+                  title={profError || (!profDirty ? 'No changes to save' : undefined)}
                   className="px-3 py-1.5 bg-[#2A3F52] hover:bg-[#344f66] disabled:opacity-40
                              text-white rounded-lg text-sm font-medium transition-colors">
             Save targets
@@ -136,6 +137,7 @@ function LicenseCard({ license, onSaveNotes, onSaveProficiency }) {
         <button
           onClick={save}
           disabled={!dirty}
+          title={!dirty ? 'No changes to save' : undefined}
           className="px-3 py-1.5 bg-[#2A3F52] hover:bg-[#344f66] disabled:opacity-40
                      text-white rounded-lg text-sm font-medium transition-colors"
         >
