@@ -41,12 +41,17 @@ export default function AircraftSettings() {
       ) : (
         <ul className="divide-y divide-[#2A3F52]">
           {aircraft.map((a) => (
-            <li key={a._id} className="flex items-center gap-3 p-4">
-              <span className="font-mono text-white bg-[#0F1923] border border-[#2A3F52] rounded px-2 py-0.5 text-sm">
+            <li key={a._id} className="flex items-start gap-3 p-4">
+              <span className="font-mono text-white bg-[#0F1923] border border-[#2A3F52] rounded px-2 py-0.5 text-sm shrink-0">
                 {a.registration}
               </span>
-              <span className="text-[#E8EDF2] text-sm flex-1 min-w-0 truncate">{a.name}</span>
-              <span className={`text-xs font-mono px-2 py-0.5 rounded-full ${
+              <div className="flex-1 min-w-0">
+                <p className="text-[#E8EDF2] text-sm truncate">{a.name}</p>
+                {a.notes && (
+                  <p className="text-[#8A9BB0] text-xs mt-0.5 whitespace-pre-line break-words">{a.notes}</p>
+                )}
+              </div>
+              <span className={`text-xs font-mono px-2 py-0.5 rounded-full shrink-0 ${
                 a.aircraftType === 'SEP' ? 'bg-[#60A5FA]/15 text-[#60A5FA]' : 'bg-[#34D399]/15 text-[#34D399]'
               }`}>{a.aircraftType}</span>
               <button onClick={() => setModal({ doc: a })} aria-label="Edit aircraft"

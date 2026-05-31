@@ -39,13 +39,15 @@ export default function AirportSettings() {
       ) : (
         <ul className="divide-y divide-[#2A3F52]">
           {airports.map((a) => (
-            <li key={a._id} className="flex items-center gap-3 p-4">
-              <span className="font-mono text-white bg-[#0F1923] border border-[#2A3F52] rounded px-2 py-0.5 text-sm">
+            <li key={a._id} className="flex items-start gap-3 p-4">
+              <span className="font-mono text-white bg-[#0F1923] border border-[#2A3F52] rounded px-2 py-0.5 text-sm shrink-0">
                 {a.icao}
               </span>
               <div className="flex-1 min-w-0">
                 <p className="text-[#E8EDF2] text-sm truncate">{a.displayName}</p>
-                {a.address && <p className="text-[#8A9BB0] text-xs truncate">{a.address}</p>}
+                {a.address && (
+                  <p className="text-[#8A9BB0] text-xs whitespace-pre-line break-words">{a.address}</p>
+                )}
               </div>
               <button onClick={() => setModal({ doc: a })} aria-label="Edit airport"
                       className="p-1.5 text-[#8A9BB0] hover:text-accent-amber"><Pencil size={16} aria-hidden="true" /></button>
