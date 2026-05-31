@@ -5,6 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0F1923" />
 
+    <!-- Content-Security-Policy (F-08): defence-in-depth against script injection.
+         Placed before the inline bootstrap script so it governs it (the 'sha256-…'
+         allows exactly that one inline script — update the hash if it ever changes).
+         connect-src stays broad (http/https/ws) because the CouchDB sync target is
+         user-configured at runtime; the high-value restriction is script-src 'self'.
+         Note: frame-ancestors can't be set via <meta> — host behind a proxy that can
+         send headers if clickjacking protection is required. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-m28uxGagm2sB+Azo1jZlpKusLqNs/KyCroFZuViISaw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self' http: https: ws: wss:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+
     <!-- PouchDB's `immediate` dependency references the Node `global` object
          (global.MutationObserver, global.document, ...). Browsers have no `global`,
          so define it before any module loads. This classic script runs before the
