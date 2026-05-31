@@ -56,7 +56,9 @@ static host.
 ## Prerequisites
 
 - **Node.js ≥ 20** (LTS) and npm.
-- **Docker + Docker Compose v2** — only if you want **Sync mode** (Local mode needs nothing else).
+- **A CouchDB 3.x server** — only for **Sync mode**, deployed via Docker or a Proxmox LXC (see
+  [Deploying CouchDB](#sync-mode--deploying-couchdb)). The Docker option needs Docker Compose v2.
+  Local mode needs nothing extra.
 
 ---
 
@@ -73,43 +75,153 @@ to restore or move it to another device).
 
 ---
 
-## Sync mode (self-hosted CouchDB)
+## Sync mode — deploying CouchDB
 
-Run CouchDB locally in Docker, then point the app at it.
+Sync mode needs a **CouchDB 3.x** server you control. Two deployment strategies are documented
+below — pick one. Both finish the same way: [create the database, enable CORS, and connect the
+app](#after-couchdb-is-running-both-options).
+
+> Plain `http://` over a trusted home network is the accepted default (see the implementation
+> plan, §5.4.1). To expose CouchDB beyond the LAN, front it with TLS — see
+> [HTTPS](#https-optional-but-recommended-off-lan).
+
+### Option A — Docker Compose (recommended for local / single-host)
+
+This repo ships a ready compose stack in `docker/` (`docker-compose.yml` +
+`couchdb-config/local.ini`).
 
 ```bash
-# 1. Configure CouchDB credentials
 cd docker
 cp .env.example .env
-#   edit .env and set a COUCHDB_PASSWORD (COUCHDB_USER defaults to "pilot")
+#   edit .env: set COUCHDB_PASSWORD (COUCHDB_USER defaults to "pilot")
 
-# 2. Start CouchDB
-docker compose up -d
-
-# 3. Create the database (one-time) — replace PASSWORD with your value
-curl -X PUT http://pilot:PASSWORD@localhost:5984/pilotlog
-
-# 4. Health check (reads docker/.env)
-cd .. && bash scripts/smoke-test.sh        # → 7 passed, 0 failed
+docker compose up -d                 # start CouchDB (data persists in docker/data/)
+docker compose logs -f couchdb       # watch logs
 ```
 
-Then run the app (`npm run dev`), choose **Sync Mode**, and on the login screen enter:
+- Data is bind-mounted to `docker/data/` (gitignored) and survives `docker compose down`; to wipe
+  it, stop the stack and delete `docker/data/`.
+- The container uses `restart: unless-stopped`, so it comes back after a host reboot (once Docker
+  itself starts on boot).
+- Update CouchDB: `docker compose pull && docker compose up -d`.
+- CORS / session settings live in `docker/couchdb-config/local.ini` (mounted read-only). After
+  editing it, run `docker compose restart couchdb`.
 
-- **CouchDB URL:** `http://localhost:5984/pilotlog`
-- **Username / Password:** the values from `docker/.env`
+### Option B — LXC container on Proxmox VE
 
-Safari offers to save the credentials to iCloud Keychain — they're never stored by the app. The
-URL is captured once and then shown read-only; to change it later, **Sign Out** (Settings →
-Connection), which clears it so the next login can set a new one.
+Run CouchDB in its own **LXC** container so it's always-on, isolated, and backed up by Proxmox.
+Two flavours — **B1 (native)** is the lightest and recommended.
 
-See `docker/README.md` for CouchDB details and a backup cron example.
+**Create the container** (Proxmox host shell, or use the web UI):
 
-### CORS note (development)
+```bash
+pveam update
+pveam available | grep debian-12                       # find the current template name
+pveam download local debian-12-standard_12.7-1_amd64.tar.zst   # use the latest you see
+pct create 110 local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst \
+  --hostname couchdb --cores 1 --memory 1024 --swap 512 \
+  --rootfs local-lvm:8 --net0 name=eth0,bridge=vmbr0,ip=dhcp \
+  --unprivileged 1 --onboot 1
+pct start 110
+pct enter 110                                          # get a root shell inside the container
+```
 
-CouchDB must allow the browser origin you load the app from. `docker/couchdb-config/local.ini`
-already allows `http://localhost:5173` and `:4173` (dev + preview) on both `localhost` and
-`127.0.0.1`. If you serve from a different origin (e.g. a LAN IP for phone testing), add it to the
-`[cors] origins` line and `docker compose restart couchdb`.
+Give it a stable address (DHCP reservation or a static `ip=192.168.x.y/24,gw=192.168.x.1`) so the
+app's URL doesn't change.
+
+**B1 — CouchDB natively (recommended).** Inside the container, install from the official Apache
+repo:
+
+```bash
+apt update && apt install -y curl apt-transport-https gnupg
+curl https://couchdb.apache.org/repo/keys.asc | gpg --dearmor \
+  | tee /usr/share/keyrings/couchdb-archive-keyring.gpg >/dev/null
+. /etc/os-release
+echo "deb [signed-by=/usr/share/keyrings/couchdb-archive-keyring.gpg] \
+https://apache.jfrog.io/artifactory/couchdb-deb/ ${VERSION_CODENAME} main" \
+  > /etc/apt/sources.list.d/couchdb.list
+apt update && apt install -y couchdb
+#   debconf prompts: choose "standalone", bind address 0.0.0.0, and set an admin password
+```
+
+Then configure it (file: `/opt/couchdb/etc/local.d/10-pilotlog.ini`):
+
+```ini
+[chttpd]
+bind_address = 0.0.0.0
+
+[httpd]
+enable_cors = true
+
+[cors]
+origins = http://localhost:5173,https://YOUR_GITHUB_USERNAME.github.io
+credentials = true
+methods = GET, PUT, POST, HEAD, DELETE
+headers = accept, authorization, content-type, origin, referer, cookie
+
+[couch_httpd_auth]
+timeout = 604800
+```
+
+```bash
+systemctl enable --now couchdb
+systemctl restart couchdb
+# If the system databases are missing, finish single-node setup once:
+curl -X PUT http://admin:PASSWORD@127.0.0.1:5984/_users
+curl -X PUT http://admin:PASSWORD@127.0.0.1:5984/_replicator
+```
+
+**B2 — Docker inside the LXC.** If you'd rather reuse this repo's compose stack, the container
+needs container-nesting enabled. Recreate (or reconfigure) it with:
+
+```bash
+pct set 110 --features nesting=1,keyctl=1     # required for Docker-in-LXC; reboot the CT after
+```
+
+Then inside the container install Docker and run the stack as in **Option A**:
+
+```bash
+curl -fsSL https://get.docker.com | sh
+# copy this repo's docker/ folder into the container (scp/git), then:
+cd docker && cp .env.example .env   # set COUCHDB_PASSWORD
+docker compose up -d
+```
+
+If Docker misbehaves on an unprivileged CT, make the container **privileged** (`--unprivileged 0`)
+or consult the Proxmox "Docker in LXC" notes.
+
+### After CouchDB is running (both options)
+
+1. **Create the database** (one-time) — replace `USER:PASSWORD` and host as appropriate:
+   ```bash
+   curl -X PUT http://USER:PASSWORD@<couchdb-host>:5984/pilotlog
+   ```
+2. **CORS** — the `[cors] origins` list must include every origin you open the app from: your dev
+   server (`http://localhost:5173`, `:4173` for preview) and, once deployed,
+   `https://YOUR_GITHUB_USERNAME.github.io`. Restart CouchDB after changing it
+   (`docker compose restart couchdb`, or `systemctl restart couchdb`).
+3. **Health check** (Docker option only, from the repo root): `bash scripts/smoke-test.sh` → `7 passed`.
+4. **Connect the app:** run/open PilotLog, choose **Sync Mode**, and on the login screen enter:
+   - **CouchDB URL:** `http://<couchdb-host>:5984/pilotlog` (e.g. `http://localhost:5984/pilotlog`
+     for Docker on the same machine, or `http://192.168.x.y:5984/pilotlog` for the Proxmox CT)
+   - **Username / Password:** your CouchDB admin credentials
+
+   Safari offers to save the credentials to iCloud Keychain — they're never stored by the app. The
+   URL is captured once and then shown read-only; to change it later, **Sign Out** (Settings →
+   Connection), which clears it so the next login can set a new one.
+
+#### HTTPS (optional, but recommended off-LAN)
+
+Over plain `http://`, the session cookie and sync traffic are unencrypted. For a trusted home WiFi
+this is acceptable; otherwise put CouchDB behind a TLS reverse proxy (nginx/Caddy) and use an
+`https://…/pilotlog` URL, or use **Tailscale** (its HTTPS certificates are trusted on all enrolled
+devices automatically).
+
+#### CORS troubleshooting
+
+If login fails and the CouchDB log shows `OPTIONS /_session … 405`, the browser's origin isn't in
+the allowlist — the preflight is being rejected. Add that exact origin (scheme + host + port) to
+`[cors] origins` and restart CouchDB. See `docker/README.md` for more.
 
 ---
 
@@ -173,9 +285,10 @@ branch on every push to `main`.
 1. Create a public GitHub repo named **`pilotlog`** and push `main`.
 2. Repository **Settings → Pages → Source: `gh-pages` branch**.
 3. The app is served at `https://<username>.github.io/pilotlog/` (the Vite `base` is `/pilotlog/`).
-4. Replace `YOUR_GITHUB_USERNAME` in `docker/couchdb-config/local.ini` `[cors] origins` with your
-   real username, then `docker compose restart couchdb`, so the deployed origin can reach your
-   CouchDB.
+4. Add `https://<username>.github.io` to your CouchDB `[cors] origins` (replace the
+   `YOUR_GITHUB_USERNAME` placeholder in `docker/couchdb-config/local.ini` for the Docker option,
+   or the equivalent config on your CouchDB host) and restart CouchDB, so the deployed origin can
+   reach it.
 5. On the device: open the URL in Safari → Share → **Add to Home Screen**.
 
 The build artifact contains zero credentials; the CouchDB address is configured per-device at
