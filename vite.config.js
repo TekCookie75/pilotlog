@@ -42,7 +42,12 @@ export default defineConfig(({ command, isPreview }) => {
       },
     },
     server: {
-      host:  true,        // bind to 0.0.0.0 -> reachable from iPhone/iPad on LAN
+      // SECURITY: bind to localhost by default. Exposing the Vite dev server on all
+      // interfaces (host: true) lets any device — and, per GHSA-67mh-4wv8-2f99 (esbuild),
+      // any website the developer visits — reach it and read served source/responses.
+      // Opt into LAN exposure (e.g. for on-device mobile testing, Section 22.8) only when
+      // needed: `VITE_EXPOSE=1 npm run dev`.
+      host:  process.env.VITE_EXPOSE === '1' ? true : 'localhost',
       https: httpsConfig, // HTTPS when certs present, HTTP otherwise
     },
     plugins: [
