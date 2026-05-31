@@ -24,17 +24,21 @@ export default function OverviewTab() {
   const { aircraft } = useSettings();
   const { stats } = useAircraftStats();
 
-  const annunciators = useMemo(() => {
+  // Two annunciator groups: licenses (legal currency) and aircraft (recency currency).
+  const groups = useMemo(() => {
     if (loading) return [];
-    const items = [
+    const licenseItems = [
       { id: 'lapl', label: 'LAPL(A)', state: lapl.status, color: lampColor(lapl.status), sub: 'Legal · 24m' },
       { id: 'spl',  label: 'SPL (UL)', state: spl.status, color: lampColor(spl.status), sub: 'Legal · 24m' },
     ];
-    for (const ac of aircraft) {
+    const aircraftItems = aircraft.map((ac) => {
       const st = stats[ac._id]?.status ?? 'INACTIVE';
-      items.push({ id: ac._id, label: ac.registration, state: st, color: lampColor(st), sub: ac.aircraftType });
-    }
-    return items;
+      return { id: ac._id, label: ac.registration, state: st, color: lampColor(st), sub: ac.aircraftType };
+    });
+    return [
+      { label: 'Licenses', items: licenseItems },
+      { label: 'Aircraft', items: aircraftItems, emptyText: 'No aircraft registered' },
+    ];
   }, [loading, lapl, spl, aircraft, stats]);
 
   if (loading) {
@@ -47,7 +51,7 @@ export default function OverviewTab() {
 
   return (
     <div className="p-4 space-y-6 max-w-4xl mx-auto reveal-stagger">
-      <AnnunciatorStrip items={annunciators} />
+      <AnnunciatorStrip groups={groups} />
 
       <section className="space-y-4">
         <h2 className="font-display text-[#8A9BB0] text-xs font-semibold uppercase tracking-[0.18em] px-1">
