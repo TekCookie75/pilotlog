@@ -7,7 +7,7 @@ import EntityForm from './EntityForm.jsx';
 
 const FIELDS = [
   { name: 'registration', label: 'Registration', type: 'text', required: true, placeholder: 'D-EEXX' },
-  { name: 'name',         label: 'Name',         type: 'text', placeholder: 'Cessna C-150' },
+  { name: 'name',         label: 'Name',         type: 'text', required: true, placeholder: 'Cessna C-150' },
   { name: 'aircraftType', label: 'Type',         type: 'select', required: true,
     options: [{ value: 'SEP', label: 'SEP' }, { value: 'UL', label: 'UL' }] },
   { name: 'notes',        label: 'Notes',        type: 'textarea' },

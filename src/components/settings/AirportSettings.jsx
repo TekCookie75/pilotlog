@@ -7,7 +7,7 @@ import EntityForm from './EntityForm.jsx';
 
 const FIELDS = [
   { name: 'icao',        label: 'ICAO',         type: 'text', required: true, placeholder: 'EDDF' },
-  { name: 'displayName', label: 'Display Name', type: 'text', placeholder: 'Frankfurt Main' },
+  { name: 'displayName', label: 'Display Name', type: 'text', required: true, placeholder: 'Frankfurt Main' },
   { name: 'address',     label: 'Address',      type: 'textarea' },
 ];
 
