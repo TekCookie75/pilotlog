@@ -13,6 +13,10 @@ export default function LoginScreen() {
   const { login } = useAuth();
   const { selectMode, MODES } = useMode();
   const [url, setUrl]       = useState(getCouchDbUrl()); // the CouchDB server URL (host:port)
+  // Whether a URL was ALREADY stored when this screen mounted. Captured once so a failed
+  // first-login attempt (which persists the URL) doesn't lock the field mid-session —
+  // the lock only applies on subsequent visits. Reset path: Sign Out (Settings) clears it.
+  const [urlLocked] = useState(() => getCouchDbUrl().trim() !== '');
   const [error, setError]   = useState(null);
   const [busy, setBusy]     = useState(false);
 
@@ -56,21 +60,35 @@ export default function LoginScreen() {
       >
         <label className="flex flex-col gap-1">
           <span className="text-[#8A9BB0] text-xs uppercase tracking-wide">CouchDB URL</span>
-          <input
-            type="text"
-            name="couchdbUrl"
-            inputMode="url"
-            autoComplete="off"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            required
-            placeholder="http://macbook.local:5984/pilotlog"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            className={inputCls}
-          />
-          <span className="text-[#8A9BB0] text-[10px] font-mono">Server address incl. port and database path.</span>
+          {urlLocked ? (
+            <>
+              <div className="bg-[#0F1923]/60 border border-dashed border-[#2A3F52] rounded-lg px-3 py-2.5
+                              font-mono text-sm text-[#E8EDF2] break-all" aria-readonly="true">
+                {url}
+              </div>
+              <span className="text-[#8A9BB0] text-[10px] font-mono">
+                Set at first login. Sign out (Settings) to change it.
+              </span>
+            </>
+          ) : (
+            <>
+              <input
+                type="text"
+                name="couchdbUrl"
+                inputMode="url"
+                autoComplete="off"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                required
+                placeholder="http://macbook.local:5984/pilotlog"
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                className={inputCls}
+              />
+              <span className="text-[#8A9BB0] text-[10px] font-mono">Server address incl. port and database path.</span>
+            </>
+          )}
         </label>
 
         <label className="flex flex-col gap-1">
