@@ -4,7 +4,11 @@ services:
     container_name: pilotlog-couchdb
     restart: unless-stopped
     ports:
-      - "5984:5984"
+      # SECURITY (F-03): publish only to loopback by default, so CouchDB is NOT
+      # reachable from the whole LAN/internet. For multi-device sync, set
+      # COUCHDB_PUBLISH_IP in docker/.env to the interface you want (a specific LAN
+      # IP, a Tailscale IP, or 0.0.0.0 for all) — ideally paired with TLS + firewall.
+      - "${COUCHDB_PUBLISH_IP:-127.0.0.1}:5984:5984"
     environment:
       COUCHDB_USER: ${COUCHDB_USER:-pilot}
       COUCHDB_PASSWORD: ${COUCHDB_PASSWORD}
