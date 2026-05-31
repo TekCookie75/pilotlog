@@ -6,9 +6,11 @@
 // save to iCloud Keychain.
 import { useState } from 'react';
 import { useAuth } from './AuthContext.jsx';
+import { useMode } from '../mode/ModeContext.jsx';
 
 export default function LoginScreen() {
   const { login } = useAuth();
+  const { selectMode, MODES } = useMode();
   const [error, setError]   = useState(null);
   const [busy, setBusy]     = useState(false);
 
@@ -90,6 +92,18 @@ export default function LoginScreen() {
       <p className="text-[#8A9BB0] text-xs text-center max-w-xs mt-4">
         Credentials managed by iCloud Keychain — never stored in the app.
       </p>
+
+      {/* Escape hatch: switch to Local mode without a valid login. Sits OUTSIDE the
+          form so it never interferes with Safari's Keychain submit. Sync can be
+          re-enabled later from Settings → Mode. */}
+      <button
+        type="button"
+        onClick={() => selectMode(MODES.LOCAL)}
+        className="mt-5 text-[#8A9BB0] text-xs hover:text-accent-amber
+                   underline underline-offset-2 transition-colors"
+      >
+        Continue without sync — use Local mode
+      </button>
     </div>
   );
 }
