@@ -262,8 +262,7 @@ export default function FlightForm({ flight, aircraft, airports, pilots, onSubmi
           <button type="submit" disabled={!valid}
                   title={valid ? undefined : `Missing: ${missing.join(', ')}`}
                   aria-disabled={!valid}
-                  className="flex-1 px-4 py-2.5 btn-amber disabled:opacity-50 disabled:cursor-not-allowed
-                             rounded-lg text-sm font-medium transition-colors">
+                  className="flex-1 px-4 py-2.5 btn-amber rounded-lg text-sm font-medium transition-colors">
             {flight ? 'Save changes' : 'Add flight'}
           </button>
           <button type="button" onClick={onClose}

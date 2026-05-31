@@ -148,8 +148,12 @@ export default function PilotSelector({ value, onChange, pilots }) {
                      onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))} />
               {error && <p className="text-xs font-mono text-[#EF4444]" role="alert">✗ {error}</p>}
               <div className="flex gap-2">
-                <button type="button" onClick={confirmNew} disabled={busy}
-                        className="flex-1 px-3 py-1.5 btn-amber disabled:opacity-50 rounded-lg text-sm font-medium transition-colors">
+                <button type="button" onClick={confirmNew}
+                        disabled={busy || !form.firstName.trim() || !form.lastName.trim()}
+                        title={(!form.firstName.trim() || !form.lastName.trim())
+                          ? 'Required: First name, Last name'
+                          : undefined}
+                        className="flex-1 px-3 py-1.5 btn-amber rounded-lg text-sm font-medium transition-colors">
                   {busy ? 'Adding…' : 'Add pilot'}
                 </button>
                 <button type="button" onClick={() => { setAdding(false); setError(null); }}

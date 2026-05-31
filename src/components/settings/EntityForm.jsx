@@ -31,6 +31,11 @@ export default function EntityForm({ title, fields, initial, onSubmit, onClose }
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
+  // Required scalar fields still missing a value — used to disable + explain submit.
+  const missingRequired = fields.filter(
+    (f) => f.required && f.type !== 'checkbox-group' && !String(values[f.name] ?? '').trim()
+  );
+
   async function handleSubmit(e) {
     e.preventDefault();
     // Required-field guard (only for scalar fields).
@@ -111,8 +116,11 @@ export default function EntityForm({ title, fields, initial, onSubmit, onClose }
         )}
 
         <div className="flex gap-3 mt-5">
-          <button type="submit" disabled={busy}
-                  className="flex-1 px-4 py-2.5 btn-amber disabled:opacity-50 rounded-lg text-sm font-medium transition-colors">
+          <button type="submit" disabled={busy || missingRequired.length > 0}
+                  title={missingRequired.length > 0
+                    ? `Required: ${missingRequired.map((f) => f.label).join(', ')}`
+                    : undefined}
+                  className="flex-1 px-4 py-2.5 btn-amber rounded-lg text-sm font-medium transition-colors">
             {busy ? 'Saving…' : (initial ? 'Save changes' : 'Add')}
           </button>
           <button type="button" onClick={onClose}

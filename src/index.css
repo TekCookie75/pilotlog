@@ -118,6 +118,17 @@
   }
   .btn-amber:hover { filter: brightness(1.08); }
   .btn-amber:active { transform: translateY(1px); }
+  /* Disabled instrument action — grayed out (matches the neutral Save buttons), so a
+     button that's non-functional for missing data reads as clearly inactive. */
+  .btn-amber:disabled {
+    background-image: none;
+    background-color: var(--bezel);
+    color: var(--muted);
+    box-shadow: none;
+    cursor: not-allowed;
+    filter: none;
+    transform: none;
+  }
 
   /* Staggered page-load reveal. Add .reveal-stagger to a container; its direct
      children fade/rise in sequence. .reveal applies the entrance to one element.
