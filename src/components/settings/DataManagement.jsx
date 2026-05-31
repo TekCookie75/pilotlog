@@ -21,10 +21,15 @@ export default function DataManagement() {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const { inserted, errors, total } = await importDatabase(localDB, file);
+      const { inserted, errors, invalid, overwritten, total } = await importDatabase(localDB, file);
+      const extra = [
+        overwritten > 0 ? `${overwritten} overwritten` : null,
+        invalid > 0 ? `${invalid} skipped (invalid)` : null,
+        errors > 0 ? `${errors} errors` : null,
+      ].filter(Boolean).join(', ');
       setStatus({
-        type: errors > 0 ? 'error' : 'success',
-        msg:  `Imported ${inserted}/${total} documents${errors > 0 ? `, ${errors} errors` : ''}`,
+        type: errors > 0 || invalid > 0 ? 'error' : 'success',
+        msg:  `Imported ${inserted}/${total} documents${extra ? ` — ${extra}` : ''}`,
       });
     } catch (e) {
       setStatus({ type: 'error', msg: e.message });

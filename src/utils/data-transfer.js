@@ -37,15 +37,60 @@ export async function exportDatabase(db) {
   return docs.length; // number of exported documents
 }
 
+const VALID_TYPES = new Set(['flight', 'aircraft', 'airport', 'license']);
+// Keys that must never be written — guards against prototype-pollution payloads.
+const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const isNonNegNum = (n) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
+
+/**
+ * Validates one imported document against the schema (F-05). Returns an error
+ * string if the doc must be rejected, or null if it's safe to write. This prevents
+ * a crafted/corrupt backup from injecting malformed records or — critically —
+ * overwriting `license` docs to falsify the compliance verdict.
+ */
+export function validateImportedDoc(d) {
+  if (!d || typeof d !== 'object') return 'not an object';
+  // Reject anything with a tampered prototype (defence in depth vs. prototype pollution).
+  const proto = Object.getPrototypeOf(d);
+  if (proto !== Object.prototype && proto !== null) return 'unexpected prototype';
+  if (typeof d._id !== 'string' || !d._id) return 'missing _id';
+  if (d._id.startsWith('_')) return 'internal _id not allowed';
+  if (!VALID_TYPES.has(d.type)) return `unknown type "${d.type}"`;
+  if (!d._id.startsWith(`${d.type}::`)) return '_id does not match type';
+  for (const k of Object.keys(d)) {
+    if (DANGEROUS_KEYS.has(k)) return `unsafe key "${k}"`;
+  }
+  switch (d.type) {
+    case 'flight':
+      if (typeof d.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d.date)) return 'flight: bad date';
+      for (const f of ['durationMinutes', 'sepMinutes', 'ulMinutes', 'picMinutes', 'dualMinutes', 'landings']) {
+        if (d[f] != null && !isNonNegNum(d[f])) return `flight: ${f} must be a non-negative number`;
+      }
+      if (d.pilotIds != null && !Array.isArray(d.pilotIds)) return 'flight: pilotIds must be an array';
+      break;
+    case 'aircraft':
+      if (typeof d.registration !== 'string' || !d.registration.trim()) return 'aircraft: registration required';
+      if (!['SEP', 'UL'].includes(d.aircraftType)) return 'aircraft: aircraftType must be SEP or UL';
+      break;
+    case 'airport':
+      if (typeof d.icao !== 'string' || !d.icao.trim()) return 'airport: icao required';
+      break;
+    case 'license':
+      if (typeof d.name !== 'string' || !d.name) return 'license: name required';
+      if (d.requirements != null && typeof d.requirements !== 'object') return 'license: requirements must be an object';
+      if (d.proficiency != null && typeof d.proficiency !== 'object') return 'license: proficiency must be an object';
+      break;
+  }
+  return null;
+}
+
 /**
  * Import — merges documents from a JSON file into the local database.
  *
- * Strategy: strip _rev from every incoming document and bulkDocs. This means:
- *   - New documents (_id not in local DB) are inserted
- *   - Existing documents (_id already present) are updated to the imported
- *     version (last-write-wins by import)
- *
- * No data is deleted. The import is additive and non-destructive.
+ * Every document is validated against the schema (validateImportedDoc) before any
+ * write; invalid docs are skipped, not written. Surviving docs are upserted by `_id`
+ * (last-write-wins) — existing records with a matching `_id` are OVERWRITTEN, which is
+ * reported back to the caller so the UI can warn. Nothing is deleted.
  */
 export async function importDatabase(db, file) {
   // S-3: guard against accidentally loading a huge or wrong file
@@ -68,22 +113,25 @@ export async function importDatabase(db, file) {
     throw new Error(`Unsupported export version: ${payload.version}`);
   }
 
-  // S-3: reject internal CouchDB docs and unknown document types
-  const VALID_TYPES = new Set(['flight', 'aircraft', 'airport', 'license']);
-  const cleaned = payload.docs
-    .filter(d => d._id && !d._id.startsWith('_')) // no internal docs
-    .filter(d => VALID_TYPES.has(d.type));        // known types only
+  // F-05: validate each document; only schema-valid docs proceed to a write.
+  const valid = [];
+  let invalid = 0;
+  for (const d of payload.docs) {
+    if (validateImportedDoc(d) === null) valid.push(d);
+    else invalid += 1;
+  }
 
   // S-4: upsert pattern — without _rev, PouchDB returns 409 Conflict for every
   // document that already exists. Fetch current _rev values in a single batch.
-  const existing = await db.allDocs({ keys: cleaned.map(d => d._id) });
+  const existing = await db.allDocs({ keys: valid.map(d => d._id) });
   const revMap = {};
   existing.rows.forEach(row => {
     if (!row.error && row.value && !row.value.deleted)
       revMap[row.id] = row.value.rev;
   });
+  const overwritten = valid.filter(d => revMap[d._id]).length;
 
-  const toWrite = cleaned.map(({ _rev: _ignored, ...d }) => ({
+  const toWrite = valid.map(({ _rev: _ignored, ...d }) => ({
     ...d,
     ...(revMap[d._id] ? { _rev: revMap[d._id] } : {}), // attach if exists
   }));
@@ -91,5 +139,5 @@ export async function importDatabase(db, file) {
   const results  = await db.bulkDocs(toWrite);
   const errors   = results.filter(r => r.error).length;
   const inserted = results.filter(r => !r.error).length;
-  return { inserted, errors, total: cleaned.length };
+  return { inserted, errors, invalid, overwritten, total: valid.length };
 }
