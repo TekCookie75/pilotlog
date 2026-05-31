@@ -1,7 +1,7 @@
 // src/components/settings/ConnectionSettings.jsx
-// Sync-mode connection card (Section 11.4): CouchDB URL, Test, Reconnect, Sign Out.
-// The URL field reads/writes ONLY localStorage (getCouchDbUrl/setCouchDbUrl). There is
-// no hardcoded fallback in the UI — the placeholder is a hint, not a value.
+// Sync-mode connection card (Section 11.4): CouchDB URL (read-only), Test, Reconnect,
+// Sign Out. The URL is set once at first login and is NOT editable here. To change it,
+// Sign Out — which clears the stored URL so the next login can enter a fresh one.
 import { useState } from 'react';
 import { getCouchDbUrl, setCouchDbUrl, stopSync } from '../../db/pouchdb.js';
 import { useMode } from '../../mode/ModeContext.jsx';
@@ -15,16 +15,12 @@ function sessionEndpoint(url) {
 export default function ConnectionSettings() {
   const { reconnect } = useMode();
   const { logout } = useAuth();
-  const [url, setUrl] = useState(getCouchDbUrl());
-  const [test, setTest] = useState(null); // { type:'success'|'error', msg }
-
-  function persist() {
-    setCouchDbUrl(url.trim());
-  }
+  const url = getCouchDbUrl();              // fixed — set at first login, read-only here
+  const [test, setTest] = useState(null);   // { type:'success'|'error'|'pending', msg }
 
   async function handleTest() {
     setTest({ type: 'pending', msg: 'Testing…' });
-    const endpoint = sessionEndpoint(url.trim());
+    const endpoint = sessionEndpoint(url);
     if (!endpoint) {
       setTest({ type: 'error', msg: 'Invalid URL' });
       return;
@@ -43,42 +39,33 @@ export default function ConnectionSettings() {
   }
 
   function handleReconnect() {
-    persist();
     stopSync();
     reconnect();
     setTest({ type: 'success', msg: 'Reconnecting…' });
   }
 
   async function handleSignOut() {
-    persist();
+    // Reset path for a wrong URL: clear it so the next login can set a new one.
+    setCouchDbUrl('');
     await logout();   // DELETE /_session + clears auth state (gate shows LoginScreen)
     stopSync();
   }
-
-  const inputCls = 'bg-[#0F1923] border border-[#2A3F52] rounded-lg px-3 py-2 text-white ' +
-    'font-mono text-sm focus:outline-none focus:border-accent-amber transition-colors w-full';
 
   return (
     <div className="panel p-6">
       <h3 className="font-display text-white font-semibold mb-1">Connection</h3>
       <p className="text-[#8A9BB0] text-sm mb-4">
-        CouchDB server for sync. Changing the URL takes effect on the next reconnect.
+        CouchDB server for sync. The URL was set at first login and can't be changed here —
+        <span className="text-[#E8EDF2]"> Sign Out</span> to enter a different one.
       </p>
 
-      <label className="flex flex-col gap-1 mb-4">
+      <div className="flex flex-col gap-1 mb-4">
         <span className="text-[#8A9BB0] text-xs uppercase tracking-wide">CouchDB URL</span>
-        <input
-          type="text"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          className={inputCls}
-          placeholder="http://localhost:5984/pilotlog"
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-          onBlur={persist}
-        />
-      </label>
+        <div className="bg-[#0F1923]/60 border border-dashed border-[#2A3F52] rounded-lg px-3 py-2
+                        font-mono text-sm text-[#E8EDF2] break-all" aria-readonly="true">
+          {url || '— not set —'}
+        </div>
+      </div>
 
       <div className="flex flex-wrap gap-3">
         <button onClick={handleTest}
