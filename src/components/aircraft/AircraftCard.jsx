@@ -33,7 +33,8 @@ function Readout({ label, value, unit }) {
 }
 
 // One window of days-between-flights cadence (min / avg / max) in a raised sub-panel.
-// `iv` is null when the window has fewer than two flights → every value reads "—".
+// `iv` is null when the window has NO flights → every value reads "—". With a single
+// flight, min/max show (distance to the window edges) but avg is null → "—".
 function CadencePanel({ title, iv }) {
   const cells = [['MIN', iv?.min], ['AVG', iv?.avg], ['MAX', iv?.max]];
   return (
@@ -41,7 +42,7 @@ function CadencePanel({ title, iv }) {
       <div className="flex items-baseline justify-between gap-2 mb-2">
         <p className="font-display text-[#E8EDF2] text-xs tracking-[0.1em]">{title}</p>
         <p className="text-[#8A9BB0] text-[10px] font-mono">
-          {iv ? `${iv.flights} flt · ${iv.gaps} int` : 'no data'}
+          {iv ? `${iv.flights} flt` : 'no data'}
         </p>
       </div>
       <div className="grid grid-cols-3 gap-2">
@@ -49,8 +50,7 @@ function CadencePanel({ title, iv }) {
           <div key={k} className="text-center">
             <p className="text-[#8A9BB0] text-[10px] tracking-[0.1em] mb-0.5">{k}</p>
             <p className="font-mono text-[#E8EDF2] text-lg leading-none">
-              {iv ? v : '—'}
-              {iv && <span className="text-[#8A9BB0] text-xs ml-0.5">d</span>}
+              {v == null ? '—' : <>{v}<span className="text-[#8A9BB0] text-xs ml-0.5">d</span></>}
             </p>
           </div>
         ))}

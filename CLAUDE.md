@@ -151,28 +151,40 @@
 |--------|-------|--------|
 | 1 | Days-between-flights cadence stats (12m/24m) | ✅ complete & verified (`f1a35b2`) |
 | 2 | Full-width instrument-row layout for expanded stats | ✅ complete & verified (`ef97633`) |
+| 3 | Fix: window edges bound min/max; avg = real flight gaps only | ✅ complete & verified (`bf38f0a`) |
 
-**Extension 5 complete** — both commits done & verified.
+**Extension 5 complete** — all commits done & verified.
 
 ### Commit 1 (functional) — what was built
 - **`computeIntervalStats(flights, cutoff)`** (new, `utils/aircraft-stats.js`) — min/max/avg whole-day
-  gaps between **consecutive date-ordered flights within the window** (`date ≥ cutoff`). Returns
-  `{ min, max, avg, gaps, flights }` or **`null`** when `<2` in-window flights (rendered "—"). `avg`
-  rounded to 1 decimal; min/max are whole days. Gaps via `dayjs(next).diff(prev,'day')`.
+  cadence stats for flights with `date ≥ cutoff`. Returns `{ min, max, avg, gaps, flights }` or **`null`**
+  when the window has **no flights**. **(Semantics finalised in Commit 3 — see below.)**
 - **`computeAircraftStats`** now also returns **`intervals12m`** (existing 12m cutoff) + **`intervals24m`**
   (new `cut24m = dayjs().subtract(24,'month')`).
 - **`AircraftCard`** surfaces them in a "Days between flights" block (12m/24m rows of min/avg/max).
 
-### Commit 1 — design decisions (user-chosen)
-1. **In-window pairwise gaps only** — gaps where both flights fall inside the window; boundary-crossing
-   gaps (last flight *before* the window → first inside it) are NOT counted. 1 flight in window → "—".
-2. **Open gap to today excluded** — completed flight-to-flight intervals only; `daysSinceLastFlight`
-   stays its own separate line.
+### Commit 3 (fix) — corrected interval semantics (user-chosen, supersedes Commit 1)
+- **min / max account for BOTH window edges as boundaries.** The interval set is
+  `{ window-start → first flight, each flight-to-flight gap, last flight → today }`. So min/max are
+  defined for **≥1 flight** (one flight → distance to today and to the window start). Edges are anchored
+  to `startOf('day')` (flight dates are midnight) so the cutoff's time-of-day doesn't truncate the
+  edge delta by a day. `null` (whole window "no data") **only when 0 flights**.
+- **avg measures the average time between REAL flights** → mean of the flight-to-flight gaps **only**
+  (window edges excluded), 1-dp rounded. Defined for **≥2 flights**; with exactly 1 flight `avg` is
+  **`null`** → renders "—" while min/max still show. (Rationale: averaging in an artificial window-edge
+  distance isn't a meaningful "time between flights".)
+- **`CadencePanel`** now renders each of MIN/AVG/MAX with its own "—" fallback (so avg can be empty while
+  min/max show); footnote simplified to `{flights} flt` (the old `· N int` was ambiguous once min/max
+  and avg drew on different interval sets).
 
-### Commit 1 — verification done
-- `npm run build` ✓ (184.65 kB gz). 15 throwaway node assertions vs the pure functions (`null` for
-  0/1 flight; min/max/avg + 1-dp rounding; out-of-window exclusion; same-day gap 0; aircraft isolation;
-  24m wider than 12m). Pure functions (no pouchdb) — node-importable directly. No package.json changes.
+### Commit 1/3 — verification done
+- `npm run build` ✓ (184.93 kB gz). 15 throwaway node assertions vs `computeIntervalStats` (0-flight
+  `null`; 1-flight min=days-since / max=span−daysSince / avg `null`; 2- & 3-flight avg/min/max with
+  edge boundaries; a real flight-to-flight gap correctly winning max; today-edge winning min;
+  out-of-window exclusion; same-day gap 0). 10 `renderToStaticMarkup` assertions on `AircraftCard`
+  (1-flight min/max shown + avg "—" + "1 flt"; multi-flight numeric avg + no stale "int"; `null`
+  window → "no data"; no-stats → "No flights recorded"). Pure fns node-importable; card is pouchdb-free
+  (SSR via esbuild CJS). No package.json changes.
 
 ### Commit 2 (visual) — what was built
 - **`AircraftTab`** — switched from a 2-up `sm:grid-cols-2` grid to a single **full-width column**

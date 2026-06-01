@@ -56,32 +56,53 @@ export function computeAircraftStats(allFlights, aircraftId, thresholds) {
 }
 
 /**
- * Min / max / average whole-day gaps between consecutive flights within a window.
+ * Min / max / average whole-day gaps for flights within a window.
  *
- * Gaps are the pairwise day-deltas between date-ordered flights whose date falls in
- * `cutoff`..now (boundary-crossing gaps are NOT counted, and the open gap to today is
- * excluded — completed flight-to-flight intervals only). Fewer than 2 in-window
- * flights means there are no gaps, so the result is `null` (rendered as "—").
+ * The window runs `cutoff`..today. Min and max account for both window edges as
+ * boundaries: the interval set is { window-start → first flight, each
+ * flight-to-flight gap, last flight → today }. So a single flight still yields a
+ * min/max (its distance to today and to the window start). The result is `null`
+ * ONLY when the window holds no flights at all.
+ *
+ * The average instead measures the average time between REAL flights, so it uses
+ * the flight-to-flight gaps alone (window edges excluded) and is therefore defined
+ * only with ≥2 flights — with a single flight there is no between-flight gap, so
+ * `avg` is `null` (rendered "—") while min/max still show.
  *
  * @param {Flight[]} flights  — flights for ONE aircraft (already aircraft-filtered)
  * @param {Date}     cutoff   — window start; only flights with date ≥ cutoff count
- * @returns {{ min: number, max: number, avg: number, gaps: number, flights: number } | null}
+ * @returns {{ min: number, max: number, avg: number|null, gaps: number, flights: number } | null}
  */
 export function computeIntervalStats(flights, cutoff) {
   const inWindow = flights
     .filter(f => new Date(f.date) >= cutoff)
     .sort((a, b) => a.date.localeCompare(b.date));
-  if (inWindow.length < 2) return null;
+  if (inWindow.length === 0) return null; // no flights → no meaningful data
 
+  // Whole-day boundaries: flight dates are midnight, so anchor today and the cutoff
+  // to start-of-day too — otherwise the cutoff's time-of-day truncates the window-edge
+  // delta down by a day.
+  const today     = dayjs().startOf('day');
+  const cutoffDay = dayjs(cutoff).startOf('day');
+  const first = dayjs(inWindow[0].date);
+  const last  = dayjs(inWindow[inWindow.length - 1].date);
+
+  // Flight-to-flight gaps (basis for the average).
   const gaps = [];
   for (let i = 1; i < inWindow.length; i++) {
     gaps.push(dayjs(inWindow[i].date).diff(dayjs(inWindow[i - 1].date), 'day'));
   }
-  const sum = gaps.reduce((s, g) => s + g, 0);
+  // Min/max also consider the two window-edge boundaries.
+  const spread = [first.diff(cutoffDay, 'day'), today.diff(last, 'day'), ...gaps];
+
+  const avg = gaps.length > 0
+    ? Math.round((gaps.reduce((s, g) => s + g, 0) / gaps.length) * 10) / 10
+    : null;
+
   return {
-    min: Math.min(...gaps),
-    max: Math.max(...gaps),
-    avg: Math.round((sum / gaps.length) * 10) / 10,
+    min: Math.min(...spread),
+    max: Math.max(...spread),
+    avg,
     gaps: gaps.length,
     flights: inWindow.length,
   };
