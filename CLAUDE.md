@@ -151,7 +151,7 @@
 |--------|-------|--------|
 | 1 | Days-between-flights cadence stats (12m/24m) | ✅ complete & verified (`f1a35b2`) |
 | 2 | Full-width instrument-row layout for expanded stats | ✅ complete & verified (`ef97633`) |
-| 3 | Fix: window edges bound min/max; avg = real flight gaps only | ✅ complete & verified (`bf38f0a`) |
+| 3 | Fix: window edges bound min/max; avg = real flight gaps only | ✅ complete & verified (`5101840`) |
 
 **Extension 5 complete** — all commits done & verified.
 
