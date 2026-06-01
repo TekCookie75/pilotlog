@@ -145,6 +145,52 @@
 - **Manual (browser):** Ext §3.6 interactive checks (tab visible all breakpoints, live status flip on
   flight-date/threshold edit, "Manage in Settings ›" switches tab, empty state) — manual-UI gate.
 
+## Extension 5 status (aircraft tab: days-between-flights cadence)
+
+| Commit | Title | Status |
+|--------|-------|--------|
+| 1 | Days-between-flights cadence stats (12m/24m) | ✅ complete & verified (`f1a35b2`) |
+| 2 | Full-width instrument-row layout for expanded stats | ✅ complete & verified (`ef97633`) |
+
+**Extension 5 complete** — both commits done & verified.
+
+### Commit 1 (functional) — what was built
+- **`computeIntervalStats(flights, cutoff)`** (new, `utils/aircraft-stats.js`) — min/max/avg whole-day
+  gaps between **consecutive date-ordered flights within the window** (`date ≥ cutoff`). Returns
+  `{ min, max, avg, gaps, flights }` or **`null`** when `<2` in-window flights (rendered "—"). `avg`
+  rounded to 1 decimal; min/max are whole days. Gaps via `dayjs(next).diff(prev,'day')`.
+- **`computeAircraftStats`** now also returns **`intervals12m`** (existing 12m cutoff) + **`intervals24m`**
+  (new `cut24m = dayjs().subtract(24,'month')`).
+- **`AircraftCard`** surfaces them in a "Days between flights" block (12m/24m rows of min/avg/max).
+
+### Commit 1 — design decisions (user-chosen)
+1. **In-window pairwise gaps only** — gaps where both flights fall inside the window; boundary-crossing
+   gaps (last flight *before* the window → first inside it) are NOT counted. 1 flight in window → "—".
+2. **Open gap to today excluded** — completed flight-to-flight intervals only; `daysSinceLastFlight`
+   stays its own separate line.
+
+### Commit 1 — verification done
+- `npm run build` ✓ (184.65 kB gz). 15 throwaway node assertions vs the pure functions (`null` for
+  0/1 flight; min/max/avg + 1-dp rounding; out-of-window exclusion; same-day gap 0; aircraft isolation;
+  24m wider than 12m). Pure functions (no pouchdb) — node-importable directly. No package.json changes.
+
+### Commit 2 (visual) — what was built
+- **`AircraftTab`** — switched from a 2-up `sm:grid-cols-2` grid to a single **full-width column**
+  (`flex flex-col gap-4`, `max-w-5xl`); one instrument row per aircraft, stacked top-to-bottom.
+- **`AircraftCard`** — redesigned into a wide row: an **identity rail** (`lg:w-56`, right bezel divider)
+  holding tail number (`font-display text-2xl`) + name + type→license + status lamp + "Manage in
+  Settings ›", beside a **readout area** — an hours strip (`Readout` cells: Total/12m/90d/Landings/Last
+  flight) plus two **`panel-raised` `CadencePanel`s** (LAST 12 / 24 MONTHS), each a 3-up MIN/AVG/MAX
+  grid with a `{flights} flt · {gaps} int` footnote ("no data" when `iv === null`). Stacks to one
+  column below `lg:`. Glass-cockpit tokens throughout (display/mono fonts, lamps, bezel, `reveal-stagger`).
+
+### Commit 2 — verification done
+- `npm run build` ✓ (184.87 kB gz). 20 `renderToStaticMarkup` assertions on `AircraftCard` (reg/name,
+  SEP→LAPL(A) & UL→SPL mapping, hours h:mm, last-flight line, both cadence titles + min/avg/max +
+  flt·int footnotes, `null` window → "no data"/em-dash, RUSTY badge text, no-flights hides cadence +
+  shows INACTIVE). SSR via esbuild CJS bundle (AircraftCard is pouchdb-free). No package.json changes.
+- **Manual (browser):** layout at mobile/desktop breakpoints + live status/stat flips — manual-UI gate.
+
 ## Remaining MANUAL steps (need a real device/browser/GitHub account — not doable in this VM)
 
 - **Interactive UI walkthrough** (plan Sections 22.4–22.6): SetupScreen → pick mode; Sync→login;
