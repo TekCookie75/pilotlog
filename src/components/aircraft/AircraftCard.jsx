@@ -26,6 +26,20 @@ function Stat({ label, value }) {
   );
 }
 
+// One window of days-between-flights cadence (min / avg / max). `iv` is null when the
+// window has fewer than two flights — then every value reads as an em-dash.
+function IntervalRow({ label, iv }) {
+  const fmt = (n) => (iv ? `${n} d` : '—');
+  return (
+    <div className="flex items-baseline gap-3 text-xs">
+      <span className="text-[#8A9BB0] w-10 shrink-0">{label}</span>
+      <span className="font-mono text-[#E8EDF2]">min {fmt(iv?.min)}</span>
+      <span className="font-mono text-[#E8EDF2]">avg {fmt(iv?.avg)}</span>
+      <span className="font-mono text-[#E8EDF2]">max {fmt(iv?.max)}</span>
+    </div>
+  );
+}
+
 export default function AircraftCard({ aircraft, stats, onNavigate }) {
   const s = STATUS[stats?.status] ?? STATUS.INACTIVE;
   const licenseName = aircraft.aircraftType === 'SEP' ? 'LAPL(A)' : 'SPL (UL-Dreiachs)';
@@ -55,6 +69,13 @@ export default function AircraftCard({ aircraft, stats, onNavigate }) {
           <p className="text-[#8A9BB0] text-xs font-mono mb-4">
             Last flight: {stats.daysSinceLastFlight} days ago
           </p>
+          <div className="mb-4">
+            <p className="text-[#8A9BB0] text-xs mb-1">Days between flights</p>
+            <div className="space-y-1">
+              <IntervalRow label="12m" iv={stats.intervals12m} />
+              <IntervalRow label="24m" iv={stats.intervals24m} />
+            </div>
+          </div>
         </>
       )}
 

@@ -20,7 +20,8 @@ export function getLicenseTypeForAircraft(aircraft) {
  * @param {{ targetHoursPerYear: number, currentDays: number, rustyDays: number }} thresholds
  *   — from the license associated with this aircraft's type
  * @returns {{ totalHours, hours12m, hours90d, landingsTotal,
- *             daysSinceLastFlight, targetHoursPerYear, status }}
+ *             daysSinceLastFlight, targetHoursPerYear, status,
+ *             intervals12m, intervals24m }}
  */
 export function computeAircraftStats(allFlights, aircraftId, thresholds) {
   const { currentDays, rustyDays, targetHoursPerYear } = thresholds;
@@ -32,6 +33,7 @@ export function computeAircraftStats(allFlights, aircraftId, thresholds) {
     : null;
 
   const cut12m = dayjs().subtract(12, 'month').toDate();
+  const cut24m = dayjs().subtract(24, 'month').toDate();
   const cut90d = dayjs().subtract(90, 'day').toDate();
 
   const hours12m     = flights.filter(f => new Date(f.date) >= cut12m)
@@ -48,5 +50,39 @@ export function computeAircraftStats(allFlights, aircraftId, thresholds) {
   else                                                status = 'INACTIVE';
 
   return { totalHours, hours12m, hours90d, landingsTotal,
-           daysSinceLastFlight, targetHoursPerYear, status };
+           daysSinceLastFlight, targetHoursPerYear, status,
+           intervals12m: computeIntervalStats(flights, cut12m),
+           intervals24m: computeIntervalStats(flights, cut24m) };
+}
+
+/**
+ * Min / max / average whole-day gaps between consecutive flights within a window.
+ *
+ * Gaps are the pairwise day-deltas between date-ordered flights whose date falls in
+ * `cutoff`..now (boundary-crossing gaps are NOT counted, and the open gap to today is
+ * excluded — completed flight-to-flight intervals only). Fewer than 2 in-window
+ * flights means there are no gaps, so the result is `null` (rendered as "—").
+ *
+ * @param {Flight[]} flights  — flights for ONE aircraft (already aircraft-filtered)
+ * @param {Date}     cutoff   — window start; only flights with date ≥ cutoff count
+ * @returns {{ min: number, max: number, avg: number, gaps: number, flights: number } | null}
+ */
+export function computeIntervalStats(flights, cutoff) {
+  const inWindow = flights
+    .filter(f => new Date(f.date) >= cutoff)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  if (inWindow.length < 2) return null;
+
+  const gaps = [];
+  for (let i = 1; i < inWindow.length; i++) {
+    gaps.push(dayjs(inWindow[i].date).diff(dayjs(inWindow[i - 1].date), 'day'));
+  }
+  const sum = gaps.reduce((s, g) => s + g, 0);
+  return {
+    min: Math.min(...gaps),
+    max: Math.max(...gaps),
+    avg: Math.round((sum / gaps.length) * 10) / 10,
+    gaps: gaps.length,
+    flights: inWindow.length,
+  };
 }
