@@ -29,8 +29,10 @@ export default function AircraftTab({ onNavigate }) {
   }
 
   return (
-    <div className="p-4 max-w-4xl mx-auto">
-      <div className="grid gap-4 sm:grid-cols-2 reveal-stagger">
+    <div className="p-4 max-w-5xl mx-auto">
+      {/* One full-width instrument row per aircraft, stacked top-to-bottom so each
+          block has room for the expanded hours + days-between-flights cadence. */}
+      <div className="flex flex-col gap-4 reveal-stagger">
         {aircraft.map((ac) => (
           <AircraftCard key={ac._id} aircraft={ac} stats={stats[ac._id]} onNavigate={onNavigate} />
         ))}

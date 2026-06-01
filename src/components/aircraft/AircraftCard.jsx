@@ -1,7 +1,9 @@
 // src/components/aircraft/AircraftCard.jsx
-// Read-only proficiency card for one aircraft (Ext-3 §3.3). No edit/delete — the
-// "Manage in Settings ›" label switches the active tab to Settings via onNavigate.
-// Stats hours are decimal hours → rendered with decimalHoursToHHMM.
+// Read-only proficiency row for one aircraft (Ext-3 §3.3, full-width redesign). No
+// edit/delete — the "Manage in Settings ›" label switches the active tab to Settings
+// via onNavigate. Laid out as a wide instrument row: an identity rail (tail number +
+// status lamp) beside a readout area (hours strip + two days-between-flights cadence
+// panels). Stats hours are decimal hours → rendered with decimalHoursToHHMM.
 import { decimalHoursToHHMM } from '../../utils/time.js';
 
 // Annunciator-lamp colours reuse the TrafficLight palette.
@@ -17,25 +19,43 @@ function badgeLabel(stats) {
   return stats.status; // CURRENT | INACTIVE
 }
 
-function Stat({ label, value }) {
+// A single instrument readout: small label above a mono value (with optional unit).
+function Readout({ label, value, unit }) {
   return (
-    <div>
-      <p className="text-[#8A9BB0] text-xs">{label}</p>
-      <p className="text-[#E8EDF2] font-mono text-sm">{value}</p>
+    <div className="min-w-0">
+      <p className="text-[#8A9BB0] text-[10px] uppercase tracking-[0.12em] mb-0.5">{label}</p>
+      <p className="font-mono text-[#E8EDF2] text-xl leading-none">
+        {value}
+        {unit && <span className="text-[#8A9BB0] text-xs ml-0.5">{unit}</span>}
+      </p>
     </div>
   );
 }
 
-// One window of days-between-flights cadence (min / avg / max). `iv` is null when the
-// window has fewer than two flights — then every value reads as an em-dash.
-function IntervalRow({ label, iv }) {
-  const fmt = (n) => (iv ? `${n} d` : '—');
+// One window of days-between-flights cadence (min / avg / max) in a raised sub-panel.
+// `iv` is null when the window has fewer than two flights → every value reads "—".
+function CadencePanel({ title, iv }) {
+  const cells = [['MIN', iv?.min], ['AVG', iv?.avg], ['MAX', iv?.max]];
   return (
-    <div className="flex items-baseline gap-3 text-xs">
-      <span className="text-[#8A9BB0] w-10 shrink-0">{label}</span>
-      <span className="font-mono text-[#E8EDF2]">min {fmt(iv?.min)}</span>
-      <span className="font-mono text-[#E8EDF2]">avg {fmt(iv?.avg)}</span>
-      <span className="font-mono text-[#E8EDF2]">max {fmt(iv?.max)}</span>
+    <div className="panel-raised p-3">
+      <div className="flex items-baseline justify-between gap-2 mb-2">
+        <p className="font-display text-[#E8EDF2] text-xs tracking-[0.1em]">{title}</p>
+        <p className="text-[#8A9BB0] text-[10px] font-mono">
+          {iv ? `${iv.flights} flt · ${iv.gaps} int` : 'no data'}
+        </p>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {cells.map(([k, v]) => (
+          <div key={k} className="text-center">
+            <p className="text-[#8A9BB0] text-[10px] tracking-[0.1em] mb-0.5">{k}</p>
+            <p className="font-mono text-[#E8EDF2] text-lg leading-none">
+              {iv ? v : '—'}
+              {iv && <span className="text-[#8A9BB0] text-xs ml-0.5">d</span>}
+            </p>
+          </div>
+        ))}
+      </div>
+      <p className="text-[#8A9BB0] text-[10px] mt-2 text-center tracking-[0.08em]">days between flights</p>
     </div>
   );
 }
@@ -47,56 +67,60 @@ export default function AircraftCard({ aircraft, stats, onNavigate }) {
 
   return (
     <div className="panel p-4 sm:p-5">
-      {/* Heading: tail number (display readout) + name + type → license */}
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 mb-4">
-        <h3 className="font-display text-white font-bold text-lg tracking-[0.12em]">{aircraft.registration}</h3>
-        <p className="text-[#8A9BB0] text-xs font-mono">
-          {aircraft.aircraftType} <span className="text-accent-amber">→</span> {licenseName}
-        </p>
-      </div>
-      {aircraft.name && <p className="text-[#8A9BB0] text-sm -mt-3 mb-4">{aircraft.name}</p>}
+      <div className="flex flex-col lg:flex-row lg:items-stretch gap-5">
 
-      {noFlights ? (
-        <p className="text-[#8A9BB0] text-sm font-mono mb-4">No flights recorded</p>
-      ) : (
-        <>
-          <div className="grid grid-cols-4 gap-2 mb-4">
-            <Stat label="Total"    value={decimalHoursToHHMM(stats.totalHours)} />
-            <Stat label="Last 12m" value={decimalHoursToHHMM(stats.hours12m)} />
-            <Stat label="Last 90d" value={decimalHoursToHHMM(stats.hours90d)} />
-            <Stat label="Landings" value={stats.landingsTotal} />
-          </div>
-          <p className="text-[#8A9BB0] text-xs font-mono mb-4">
-            Last flight: {stats.daysSinceLastFlight} days ago
+        {/* Identity rail: tail number, name, type → license, status lamp, manage link */}
+        <div className="lg:w-56 lg:shrink-0 lg:border-r lg:border-bezel lg:pr-5 flex flex-col">
+          <h3 className="font-display text-white font-bold text-2xl tracking-[0.12em]">{aircraft.registration}</h3>
+          {aircraft.name && <p className="text-[#8A9BB0] text-sm mt-0.5">{aircraft.name}</p>}
+          <p className="text-[#8A9BB0] text-xs font-mono mt-1">
+            {aircraft.aircraftType} <span className="text-accent-amber">→</span> {licenseName}
           </p>
-          <div className="mb-4">
-            <p className="text-[#8A9BB0] text-xs mb-1">Days between flights</p>
-            <div className="space-y-1">
-              <IntervalRow label="12m" iv={stats.intervals12m} />
-              <IntervalRow label="24m" iv={stats.intervals24m} />
-            </div>
+
+          <div className="mt-3">
+            <span
+              role="status"
+              aria-label={`Aircraft status: ${badgeLabel(stats ?? { status: 'INACTIVE' })}`}
+              className={`lamp text-[11px] rounded-full px-3 py-1 border border-bezel ${s.bg} ${s.ring}`}
+              style={{ color: s.color }}
+            >
+              <span className="lamp-dot" />
+              {badgeLabel(stats ?? { status: 'INACTIVE' })}
+            </span>
           </div>
-        </>
-      )}
 
-      <span
-        role="status"
-        aria-label={`Aircraft status: ${badgeLabel(stats ?? { status: 'INACTIVE' })}`}
-        className={`lamp text-[11px] rounded-full px-3 py-1 border border-bezel ${s.bg} ${s.ring}`}
-        style={{ color: s.color }}
-      >
-        <span className="lamp-dot" />
-        {badgeLabel(stats ?? { status: 'INACTIVE' })}
-      </span>
+          <button
+            type="button"
+            onClick={() => onNavigate?.('settings')}
+            className="text-[#8A9BB0] text-xs hover:text-accent-amber transition-colors mt-4 lg:mt-auto lg:pt-4 self-start"
+          >
+            Manage in Settings ›
+          </button>
+        </div>
 
-      <div className="mt-4">
-        <button
-          type="button"
-          onClick={() => onNavigate?.('settings')}
-          className="text-[#8A9BB0] text-xs hover:text-accent-amber transition-colors"
-        >
-          Manage in Settings ›
-        </button>
+        {/* Readout area: hours strip + the two cadence panels */}
+        <div className="flex-1 min-w-0">
+          {noFlights ? (
+            <div className="flex items-center h-full min-h-[3rem]">
+              <p className="text-[#8A9BB0] text-sm font-mono">No flights recorded</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="flex flex-wrap gap-x-7 gap-y-3">
+                <Readout label="Total"      value={decimalHoursToHHMM(stats.totalHours)} />
+                <Readout label="Last 12m"   value={decimalHoursToHHMM(stats.hours12m)} />
+                <Readout label="Last 90d"   value={decimalHoursToHHMM(stats.hours90d)} />
+                <Readout label="Landings"   value={stats.landingsTotal} />
+                <Readout label="Last flight" value={stats.daysSinceLastFlight} unit=" d ago" />
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <CadencePanel title="LAST 12 MONTHS" iv={stats.intervals12m} />
+                <CadencePanel title="LAST 24 MONTHS" iv={stats.intervals24m} />
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
