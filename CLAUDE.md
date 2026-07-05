@@ -278,6 +278,31 @@ CSS→`text/css`, `registerSW.js`→`200`, `/pilotlog/`→`text/html`.
 pkill matches the running script's argv and SIGKILLs itself, surfacing as "exit 1, no output". Kill
 spawned servers by PID instead.)
 
+**Sync never (re)started on reload — false green "In sync" light.** `ModeContext.jsx`'s
+`selectMode()` was the *only* caller of `startSync()`, so it ran once when a user first picked Sync
+mode, but never again on a later page load where `mode` is restored from `localStorage` as already
+`'sync'` — `syncState` just sat at its hardcoded initial value `'idle'`, which `SyncStatus` renders
+as green "In sync" even though no `PouchDB.sync` handler was ever created (zero `_changes`/
+`_bulk_docs` traffic). Fix: replaced the direct call in `selectMode()` with a `useEffect` keyed on
+`mode`, so sync starts/stops in one place any time `mode` becomes (or already is, on mount) `SYNC`.
+
+**`AuthSession` cookie missing `Secure` behind a reverse proxy (cross-site sync silently never
+worked).** Discovered on the native/Caddy deployment below: with `same_site = none` set (needed for
+the cross-site GitHub-Pages ↔ LAN-CouchDB setup) but Caddy terminating TLS and talking to CouchDB
+over **plain HTTP** internally, CouchDB issued the session cookie without `Secure` — Firefox (and
+Chrome) then silently reject `SameSite=None` cookies lacking `Secure`, so login *appeared* to
+succeed (200, `{"ok":true}`) but no cookie was ever actually stored, and every subsequent PouchDB
+replication request came back `401` with no `Cookie` header at all. **Trusting `X-Forwarded-Proto`/
+`X-Forwarded-Ssl` via `[httpd] x_forwarded_proto`/`x_forwarded_ssl` did NOT fix this** — those only
+affect things like generated redirect URLs, not the cookie's `Secure` flag, which CouchDB derives
+from whether the *actual* socket that accepted the request was a TLS socket. The real fix: enable
+CouchDB's own native HTTPS listener (`[ssl] enable = true`, self-signed cert is fine since only
+Caddy — over loopback — ever talks to it) and repoint Caddy's `reverse_proxy` at
+`https://127.0.0.1:6984` (with `transport http { tls_insecure_skip_verify }`, since the loopback cert
+doesn't need public trust). Confirmed via `Set-Cookie: …; Secure; …; SameSite=None` in the
+`_session` response, then a real login + live `_changes`/`_bulk_docs` traffic + data appearing in
+`_all_docs` on the server confirmed the full loop.
+
 **LoginScreen CouchDB URL field could get permanently locked with no escape hatch.** The field
 locks (`urlLocked`) as soon as `localStorage` has any stored URL — including one persisted by a
 *failed* login attempt (the form persists the URL before authenticating, even on failure). The only
@@ -309,8 +334,8 @@ public reachability). Differences from the Docker path documented above:
 - **TLS is mandatory here, not optional**, because the PWA (`https://tekcookie75.github.io`) and
   CouchDB (`https://pilotlog.srv.lab.zz`) are cross-**site**: a cross-site `AuthSession` cookie is
   only sent by the browser if `SameSite=None; Secure`, and `Secure` requires HTTPS. Set up:
-  - **Caddy** reverse-proxying `127.0.0.1:5984`, with `tls internal` (Caddy's self-signed internal
-    CA) — `pilotlog.srv.lab.zz` can't get a public ACME cert since its DNS is LAN-only.
+  - **Caddy** in front, with `tls internal` (Caddy's self-signed internal CA) —
+    `pilotlog.srv.lab.zz` can't get a public ACME cert since its DNS is LAN-only.
   - Caddy's root CA (`/var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt`) must be
     manually trusted on every client device: macOS Keychain (`Always Trust`), or on Fedora dev
     machines `sudo cp … /etc/pki/ca-trust/source/anchors/ && sudo update-ca-trust extract` for the
@@ -319,8 +344,15 @@ public reachability). Differences from the Docker path documented above:
     `security.enterprise_roots.enabled = true` in `about:config`.
   - `[couch_httpd_auth] same_site = none` added once TLS was confirmed working, so the cross-site
     cookie is actually sent by the browser.
-  - After TLS: `chttpd.bind_address` reverted from `0.0.0.0` back to `127.0.0.1` — direct plaintext
-    LAN access to port 5984 is no longer needed or wanted once Caddy is the sole entry point on 443.
+  - **Caddy must reverse-proxy to CouchDB's own HTTPS listener, not plain HTTP** — see the
+    `AuthSession` `Secure`-flag bug above. Concretely: `[ssl] enable = true` +
+    `cert_file`/`key_file` (self-signed, loopback-only) + `port = 6984` in CouchDB's config, and
+    Caddy's `reverse_proxy https://127.0.0.1:6984 { transport http { tls_insecure_skip_verify } }`.
+    Plain-HTTP `chttpd` on `127.0.0.1:5984` is left running too (nothing else uses it, but no need
+    to remove it) — only Caddy's upstream target changed.
+  - `chttpd.bind_address` reverted from `0.0.0.0` back to `127.0.0.1` once Caddy fronts it — direct
+    plaintext LAN access to port 5984 is no longer needed or wanted once Caddy is the sole entry
+    point on 443.
 - **CORS `origins`** on this deployment: `http://localhost:5173,http://localhost:4173,
   http://127.0.0.1:5173,http://127.0.0.1:4173,https://tekcookie75.github.io` (dev origins kept
   alongside the real GitHub Pages origin — no LAN-hostname origin, since the app itself is never
