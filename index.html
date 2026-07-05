@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0F1923" />
+
+    <!-- Content-Security-Policy (F-08): defence-in-depth against script injection.
+         Placed before the inline bootstrap script so it governs it (the 'sha256-…'
+         allows exactly that one inline script — update the hash if it ever changes).
+         connect-src stays broad (http/https/ws) because the CouchDB sync target is
+         user-configured at runtime; the high-value restriction is script-src 'self'.
+         Note: frame-ancestors can't be set via <meta> — host behind a proxy that can
+         send headers if clickjacking protection is required. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-m28uxGagm2sB+Azo1jZlpKusLqNs/KyCroFZuViISaw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self' http: https: ws: wss:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+
+    <!-- PouchDB's `immediate` dependency references the Node `global` object
+         (global.MutationObserver, global.document, ...). Browsers have no `global`,
+         so define it before any module loads. This classic script runs before the
+         deferred type=module entry. Works in both `vite dev` and the built bundle. -->
+    <script>
+      window.global = window.global || window;
+    </script>
+
+    <!-- iOS Safari PWA standalone behaviour (Section 14) -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="PilotLog" />
+    <link rel="apple-touch-icon" href="/pilotlog/icons/icon-192.png" />
+
+    <!-- Glass-cockpit type system:
+           Chakra Petch  — display / instrument labels (squared, aeronautical)
+           Hanken Grotesk — body / UI prose (characterful grotesque, not Inter)
+           JetBrains Mono — numeric / data readouts
+         Best-practice loading: preconnect, single css2 request, only the weights we
+         use, font-display:swap to avoid invisible text (FOIT). -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <title>PilotLog</title>
+    <script type="module" crossorigin src="/pilotlog/assets/index-CEvmxNSh.js"></script>
+    <link rel="stylesheet" crossorigin href="/pilotlog/assets/index-CR74oBMW.css">
+  <link rel="manifest" href="/pilotlog/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/pilotlog/registerSW.js"></script></head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
