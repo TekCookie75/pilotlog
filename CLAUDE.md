@@ -278,6 +278,57 @@ CSS→`text/css`, `registerSW.js`→`200`, `/pilotlog/`→`text/html`.
 pkill matches the running script's argv and SIGKILLs itself, surfacing as "exit 1, no output". Kill
 spawned servers by PID instead.)
 
+**LoginScreen CouchDB URL field could get permanently locked with no escape hatch.** The field
+locks (`urlLocked`) as soon as `localStorage` has any stored URL — including one persisted by a
+*failed* login attempt (the form persists the URL before authenticating, even on failure). The only
+documented unlock path was "Sign Out (Settings)", but Settings is only reachable once inside the app
+— so a bad/unreachable URL stranded the user with no way back in, no dev tools required workaround on
+iOS. Fix (`src/auth/LoginScreen.jsx`): added an **"Edit"** link next to the locked URL display that
+calls `logout()` (DELETE `/_session` against the *old* origin, invalidating that session
+server-side) + `stopSync()` (cancel any in-flight replication), then unlocks the field — so switching
+servers can't leave a stale session/credential behind, and the user is never stuck.
+
+## Live CouchDB deployment (native install, not Docker)
+
+Section 13's Docker Compose setup is one option; this deployment instead runs CouchDB as a native
+package inside an LXC container (Proxmox), reachable at `pilotlog.srv.lab.zz` (LAN-only DNS, no
+public reachability). Differences from the Docker path documented above:
+
+- **No admin auto-bootstrap.** The Docker image creates the admin from `COUCHDB_USER`/
+  `COUCHDB_PASSWORD` env vars; a bare package install starts in **Admin Party** (no admin at all).
+  Created via `PUT /_node/_local/_config/admins/<user> -d '"<password>"'` once, before anything else.
+- **Config file precedence surprised us once:** CouchDB loads `local.ini` first, then
+  `local.d/*.ini` **on top of it** — this container already had a pre-provisioned
+  `/opt/couchdb/etc/local.d/11-pilotlog.ini` (from whatever created the LXC) silently overriding
+  edits made to `local.ini` directly. The **`local.d/11-pilotlog.ini`** file is the actual source of
+  truth here; don't edit `local.ini` for CORS/bind/timeout on this box.
+- **Non-admin app user**, same pattern as `scripts/couchdb-setup.sh`: `pilotlog-app` (member-only,
+  no admin role) is what the PWA logs in as; a `_security` doc on `pilotlog` restricts it to that
+  user. Verified the app user gets `401` attempting to create a database (no admin power) but can
+  read/write/delete within `pilotlog`.
+- **TLS is mandatory here, not optional**, because the PWA (`https://tekcookie75.github.io`) and
+  CouchDB (`https://pilotlog.srv.lab.zz`) are cross-**site**: a cross-site `AuthSession` cookie is
+  only sent by the browser if `SameSite=None; Secure`, and `Secure` requires HTTPS. Set up:
+  - **Caddy** reverse-proxying `127.0.0.1:5984`, with `tls internal` (Caddy's self-signed internal
+    CA) — `pilotlog.srv.lab.zz` can't get a public ACME cert since its DNS is LAN-only.
+  - Caddy's root CA (`/var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt`) must be
+    manually trusted on every client device: macOS Keychain (`Always Trust`), or on Fedora dev
+    machines `sudo cp … /etc/pki/ca-trust/source/anchors/ && sudo update-ca-trust extract` for the
+    system store (Chromium et al.) — **Firefox uses its own cert store**, needs either a manual
+    import (Settings → Privacy & Security → Certificates → Authorities → Import) or
+    `security.enterprise_roots.enabled = true` in `about:config`.
+  - `[couch_httpd_auth] same_site = none` added once TLS was confirmed working, so the cross-site
+    cookie is actually sent by the browser.
+  - After TLS: `chttpd.bind_address` reverted from `0.0.0.0` back to `127.0.0.1` — direct plaintext
+    LAN access to port 5984 is no longer needed or wanted once Caddy is the sole entry point on 443.
+- **CORS `origins`** on this deployment: `http://localhost:5173,http://localhost:4173,
+  http://127.0.0.1:5173,http://127.0.0.1:4173,https://tekcookie75.github.io` (dev origins kept
+  alongside the real GitHub Pages origin — no LAN-hostname origin, since the app itself is never
+  *served* from `pilotlog.srv.lab.zz`, only synced against it).
+- Symptom note: a `NetworkError when attempting to fetch resource` on login is the browser's fetch
+  failing outright due to an untrusted TLS cert — happens *before* any HTTP response, so it won't
+  show as a 4xx/5xx; check CA trust on that specific device/browser first.
+
 ## Deviations from the plan (with reasons)
 
 1. **Mode constants location.** Section 21.1 shows `MODES`/`getStoredMode`/`persistMode` at the

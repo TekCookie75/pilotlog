@@ -7,18 +7,28 @@
 import { useState } from 'react';
 import { useAuth } from './AuthContext.jsx';
 import { useMode } from '../mode/ModeContext.jsx';
-import { getCouchDbUrl, setCouchDbUrl } from '../db/pouchdb.js';
+import { getCouchDbUrl, setCouchDbUrl, stopSync } from '../db/pouchdb.js';
 
 export default function LoginScreen() {
-  const { login } = useAuth();
+  const { login, logout } = useAuth();
   const { selectMode, MODES } = useMode();
   const [url, setUrl]       = useState(getCouchDbUrl()); // the CouchDB server URL (host:port)
   // Whether a URL was ALREADY stored when this screen mounted. Captured once so a failed
   // first-login attempt (which persists the URL) doesn't lock the field mid-session —
-  // the lock only applies on subsequent visits. Reset path: Sign Out (Settings) clears it.
-  const [urlLocked] = useState(() => getCouchDbUrl().trim() !== '');
+  // the lock only applies on subsequent visits. Reset paths: Sign Out (Settings), or the
+  // "Edit" link below (needed since Settings is unreachable if login never succeeds).
+  const [urlLocked, setUrlLocked] = useState(() => getCouchDbUrl().trim() !== '');
   const [error, setError]   = useState(null);
   const [busy, setBusy]     = useState(false);
+
+  // Editing the URL means the session tied to the OLD server is no longer relevant —
+  // clear it server-side (DELETE /_session against the old origin, before it changes)
+  // and cancel any in-flight replication, so no stale credential/session survives the switch.
+  async function handleEdit() {
+    await logout();
+    stopSync();
+    setUrlLocked(false);
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -62,12 +72,21 @@ export default function LoginScreen() {
           <span className="text-[#8A9BB0] text-xs uppercase tracking-wide">CouchDB URL</span>
           {urlLocked ? (
             <>
-              <div className="bg-[#0F1923]/60 border border-dashed border-[#2A3F52] rounded-lg px-3 py-2.5
-                              font-mono text-sm text-[#E8EDF2] break-all" aria-readonly="true">
-                {url}
+              <div className="flex items-center gap-2">
+                <div className="flex-1 bg-[#0F1923]/60 border border-dashed border-[#2A3F52] rounded-lg px-3 py-2.5
+                                font-mono text-sm text-[#E8EDF2] break-all" aria-readonly="true">
+                  {url}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleEdit}
+                  className="text-[#8A9BB0] text-xs hover:text-accent-amber underline underline-offset-2 transition-colors shrink-0"
+                >
+                  Edit
+                </button>
               </div>
               <span className="text-[#8A9BB0] text-[10px] font-mono">
-                Set at first login. Sign out (Settings) to change it.
+                Set at first login. Sign out (Settings) or Edit to change it.
               </span>
             </>
           ) : (
